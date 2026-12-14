@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=4d3fe484c3")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=b45d386f36")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3165,7 +3165,7 @@ function mountRVP() {
   #rvp-workspace .kc .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1}
   #rvp-workspace .kc .tt{display:flex;align-items:center;gap:10px;min-width:0}
   #rvp-workspace .kc .ico{width:34px;height:34px;border-radius:11px;background:var(--c);display:grid;place-items:center;font-size:17px;flex-shrink:0;box-shadow:0 5px 12px var(--cs)}
-  #rvp-workspace .kc .l{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #rvp-workspace .kc .l{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#334155;line-height:1.2}
   #rvp-workspace .kc .tag{background:rgba(241,245,249,.95);border:1px solid #e2e8f0;border-radius:999px;padding:3px 10px;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#334155;white-space:nowrap}
   #rvp-workspace .kc .v{position:relative;z-index:1;font-size:28px;font-weight:900;margin:10px 0 12px;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
   #rvp-workspace .kc .ft{position:relative;z-index:1;background:rgba(255,255,255,.85);border:1px solid #e2e8f0;border-radius:12px;padding:8px 11px}
@@ -3174,7 +3174,11 @@ function mountRVP() {
   #rvp-workspace .kc .pb{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}
   #rvp-workspace .kc .pb i{display:block;height:100%;border-radius:999px;background:var(--c)}
   /* tables */
-  #rvp-workspace .card{border:1px solid #cbd5e1;box-shadow:0 6px 20px rgba(15,23,42,.07)}
+  #rvp-workspace .card{border:1px solid #cbd5e1;box-shadow:0 2px 8px rgba(15,23,42,.08);content-visibility:auto;contain-intrinsic-size:auto 620px}
+  #rvp-workspace .tw{contain:content;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #rvp-workspace .more{padding:8px 14px;text-align:center;background:#f8fafc;border-top:1px solid #e2e8f0}
+  #rvp-workspace .kc{transition:none}#rvp-workspace .kc:hover{transform:none}
+  #rvp-workspace td,#rvp-workspace th{transition:none}
   #rvp-workspace .card h3{background:linear-gradient(90deg,#0f172a,#1e3a8a);color:#fff;border-bottom:0}
   #rvp-workspace .card h3 .xb{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35)}
   #rvp-workspace table{border-collapse:separate;border-spacing:0}
@@ -3231,7 +3235,7 @@ function mountRVP() {
   }
   const TKEYS = ['dsp0','dsp1','dsp2','dsp48','th0','th1','th2','th48'];   // 'total' kept in data (Picked % denominator) but not shown
   const TB = {};   // table id -> {first, items}; sort state per table in S.sorts
-  S.sorts = {};
+  S.sorts = {}; S.limits = {};
   const SUF = ['0', '1', '2', '48'], SUFL = ['D0', 'D1', 'D2', '>48Hrs'];
   const fmtT = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')}:00 ${h < 12 ? 'AM' : 'PM'}`; };
   const head = (id, first, keys, sortable = true, tcols = []) => {
@@ -3272,10 +3276,11 @@ function mountRVP() {
     items.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * st.d; });
     TB[id] = {first, items};
     const tot = zero(); items.forEach(i => i.m.forEach((v, j) => tot[j] += v));
-    const lim = items.slice(0, 1500);
-    return `<div class="card"><h3><span>${title} · ${rvpN(items.length)} rows${items.length > lim.length ? ' (top 1500 shown)' : ''}</span><button class="xb" data-csv="${id}">⬇ CSV</button></h3>
+    const lim = items.slice(0, S.limits[id] || 100);   // render few rows first (keeps scrolling smooth); "Show more" adds the rest on demand
+    const more = items.length > lim.length ? `<div class="more"><button class="xb" data-more="${id}" data-n="500">Show 500 more</button> <button class="xb" data-more="${id}" data-n="all">Show all ${rvpN(items.length)}</button></div>` : '';
+    return `<div class="card"><h3><span>${title} · showing ${rvpN(lim.length)} of ${rvpN(items.length)} rows</span><button class="xb" data-csv="${id}">⬇ CSV</button></h3>
       <div class="tw"><table><thead>${head(id, first, TKEYS, true, tcols)}</thead><tbody>${lim.map(i => `<tr>${rowHtml(i.k, i.m, tcols)}</tr>`).join('')}</tbody>
-      <tfoot><tr>${rowHtml('Total', tot, tcols, true)}</tr></tfoot></table></div></div>`;
+      <tfoot><tr>${rowHtml('Total', tot, tcols, true)}</tr></tfoot></table></div>${more}</div>`;
   }
   function csv(first, items, name) {
     const lines = [[first, ...TKEYS.map(k => RVP_LBL[k])].join(',')];
@@ -3292,6 +3297,13 @@ function mountRVP() {
       renderMain();
       return;
     }
+    const mb = e.target.closest('[data-more]');
+    if (mb) {
+      const id = mb.dataset.more, n = mb.dataset.n;
+      S.limits[id] = n === 'all' ? 1e9 : (S.limits[id] || 100) + +n;
+      renderMain();
+      return;
+    }
     const b = e.target.closest('[data-csv]');
     if (b) { const t = TB[b.dataset.csv]; csv(t.first, t.items, b.dataset.csv); }
   };
@@ -3304,7 +3316,7 @@ function mountRVP() {
     const kp = RVP_KPI.map(k => {
       const share = k === 'dsp' ? 100 : g('total') ? 100 * g(k) / g('total') : 0, c = RVP_COL[k];
       const ftL = k === 'dsp' ? `Active Hubs (${S.date})` : 'Share of Total', ftV = k === 'dsp' ? nHubs.toLocaleString('en-IN') + ' Hubs' : share.toFixed(2) + '%';
-      const tag = k === 'dsp' ? '@ ' + firstT : 'FINAL BUCKET';
+      const tag = k === 'dsp' ? '@ ' + firstT : '@ ' + snapOf(S.slot).t;   // Day Start = first run time; buckets = selected slot time
       return `<div class="kc" style="--c:${c};--cb:${hexA(c, .12)};--cs:${hexA(c, .16)}"><div class="hd"><div class="tt"><div class="ico">${IC[k]}</div><div class="l">${RVP_LBL[k]}</div></div><span class="tag">${tag}</span></div>` +
         `<div class="v">${rvpN(g(k))}</div><div class="ft"><div class="fm"><span>${ftL}</span><b>${ftV}</b></div><div class="pb"><i style="width:${Math.min(100, share)}%"></i></div></div></div>`;
     }).join('');
