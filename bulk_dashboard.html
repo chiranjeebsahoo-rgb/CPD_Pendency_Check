@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=a30276857b")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=74a78ba697")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3101,7 +3101,7 @@ function mountCPD() {
 /* ========================================= */
 const RVP_LBL = {total:'Total',dsp:'Day Start Pendency',dsp0:'D0',dsp1:'D1',dsp2:'D2',dsp48:'>48Hrs',th0:'D0',th1:'D1',th2:'D2',th48:'>48Hrs',na:'No Attempt',na_cd:'No Attempt_CD',att:'Attempted',att_cd:'Attempted_CD',byod:'BYOD Fail',oth:'Other',pkd:'Picked',canc:'Cancelled',new:'New',clr:'Cleared'};
 const RVP_COL = {total:'#2563eb',dsp:'#0f766e',dsp0:'#0f766e',dsp1:'#0f766e',dsp2:'#0f766e',dsp48:'#0f766e',th0:'#b45309',th1:'#b45309',th2:'#b45309',th48:'#b45309',na:'#dc2626',na_cd:'#b91c1c',att:'#7c3aed',att_cd:'#6d28d9',byod:'#64748b',oth:'#94a3b8',pkd:'#16a34a',canc:'#475569',new:'#ea580c',clr:'#059669'};
-const RVP_KPI = ['dsp','na','na_cd','att','att_cd','byod','pkd','canc','new','clr'];
+const RVP_KPI = ['dsp','na','na_cd','att','att_cd','byod','pkd','canc'];
 const RVP_TABS = [['overview','📊 Overview'],['rm','🧑‍💼 RM'],['am','👥 AM'],['hub','🏭 Hub'],['partner','🚚 Partner'],['agent','🧍 AgentName'],['pin','📍 CustomerPinCode'],['city','🏙️ City'],['hourly','⏱ Hourly Trail'],['daily','📅 Day-wise Trail']];
 const RVP_DIM = {rm:['RM',r=>r.rm],am:['AM',r=>r.am],hub:['Hub',r=>r.hub],partner:['Partner',r=>r.partner],agent:['AgentName',r=>r.agent],pin:['CustomerPinCode',r=>r.pin],city:['City',r=>r.city]};
 const RVP_FILT = [['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH'],['agent','All AgentName'],['pin','All CustomerPinCode'],['city','All City']];
@@ -3202,7 +3202,7 @@ function mountRVP() {
     subs.innerHTML = RVP_TABS.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('');
     subs.querySelectorAll('button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; renderSubs(); renderMain(); });
   }
-  const TKEYS = ['dsp0','dsp1','dsp2','dsp48','th0','th1','th2','th48','na','na_cd','att','att_cd','byod','oth','pkd','canc','new','clr'];   // 'total' kept in data (Picked % denominator) but not shown
+  const TKEYS = ['dsp0','dsp1','dsp2','dsp48','th0','th1','th2','th48'];   // 'total' kept in data (Picked % denominator) but not shown
   const TB = {};   // table id -> {first, items}; sort state per table in S.sorts
   S.sorts = {};
   const SUF = ['0', '1', '2', '48'], SUFL = ['D0', 'D1', 'D2', '>48Hrs'];
@@ -3214,7 +3214,7 @@ function mountRVP() {
     const grouped = new Set(GR.flatMap(g => g[1])), rest = keys.filter(k => !grouped.has(k));
     const grp = (l, n, c) => `<th colspan="${n}" style="cursor:default;text-align:center;background:${c};color:#fff">${l}</th>`;
     return `<tr>${th('name', first, ' rowspan="2"')}${GR.map(([l, ks, c]) => grp(l, ks.length, c)).join('')}${tcols.map(c => grp(c.label, 4, '#1d4ed8')).join('')}` +
-      `${rest.map(k => th(k, RVP_LBL[k], ' rowspan="2"')).join('')}${th('pk', 'Picked %', ' rowspan="2"')}</tr>` +
+      `${rest.map(k => th(k, RVP_LBL[k], ' rowspan="2"')).join('')}</tr>` +
       `<tr class="r2">${GR.flatMap(g => g[1]).map(k => th(k, RVP_LBL[k])).join('')}${tcols.map(() => SUFL.map(l => `<th style="cursor:default">${l}</th>`).join('')).join('')}</tr>`;
   };
   // time-wise "Attempted %": (Attempted + Attempted CD + Cancelled + Picked) of day-start TIDs per age bucket / Day Start Pendency of that bucket
@@ -3223,7 +3223,7 @@ function mountRVP() {
     return `<td>${den ? ((mm ? mm[MI['at' + sf]] : 0) * 100 / den).toFixed(1) + '%' : '–'}</td>`;
   }).join('')).join('');
   const rowHtml = (name, m, tcols = [], isTot = false) => `<td>${rvpEsc(name)}</td>` + TKEYS.slice(0, 8).map(k => `<td>${rvpN(m[MI[k]])}</td>`).join('') +
-    timeCells(tcols, name, m, isTot) + TKEYS.slice(8).map(k => `<td>${rvpN(m[MI[k]])}</td>`).join('') + `<td>${pct(m[MI.pkd], m[MI.total])}</td>`;
+    timeCells(tcols, name, m, isTot);
   // one column group per slot of the selected date (up to the selected slot); a new slot adds a new group
   const timeCols = kf => {
     const upto = snapOf(S.slot).m;
@@ -3297,6 +3297,7 @@ function mountRVP() {
   function render() { renderBar(); renderSubs(); renderMain(); }
   render();
 }
+
 
 
 
