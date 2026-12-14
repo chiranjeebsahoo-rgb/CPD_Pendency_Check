@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=5365ba1dbf")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=4d3fe484c3")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3156,11 +3156,38 @@ function mountRVP() {
   #rvp-workspace .subs button{padding:8px 16px;border-radius:999px;border:1px solid #dbe3ef;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer}
   #rvp-workspace .subs button.on{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:transparent;color:#fff}
   #rvp-main{padding:14px 20px 32px;display:flex;flex-direction:column;gap:16px}
-  #rvp-workspace .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-  #rvp-workspace .kc{background:#fff;border:1px solid #e2e8f0;border-left:4px solid var(--c);border-radius:14px;padding:12px 14px;box-shadow:0 3px 10px rgba(15,23,42,.05)}
-  #rvp-workspace .kc .l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#475569}
-  #rvp-workspace .kc .v{font-size:26px;font-weight:900;margin:4px 0;font-variant-numeric:tabular-nums}
-  #rvp-workspace .kc .s{font-size:11.5px;color:#64748b;font-weight:600}
+  #rvp-workspace .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  @media(max-width:1180px){#rvp-workspace .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:560px){#rvp-workspace .kpis{grid-template-columns:1fr}}
+  #rvp-workspace .kc{position:relative;overflow:hidden;background:linear-gradient(155deg,#fff 62%,var(--cb) 100%);border:1px solid #e2e8f0;border-left:5px solid var(--c);border-radius:18px;padding:15px 17px;box-shadow:0 6px 18px var(--cs);transition:transform .18s,box-shadow .18s}
+  #rvp-workspace .kc:hover{transform:translateY(-3px);box-shadow:0 12px 26px var(--cs)}
+  #rvp-workspace .kc::after{content:"";position:absolute;right:-26px;top:-26px;width:96px;height:96px;border-radius:50%;background:var(--cb);pointer-events:none}
+  #rvp-workspace .kc .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1}
+  #rvp-workspace .kc .tt{display:flex;align-items:center;gap:10px;min-width:0}
+  #rvp-workspace .kc .ico{width:34px;height:34px;border-radius:11px;background:var(--c);display:grid;place-items:center;font-size:17px;flex-shrink:0;box-shadow:0 5px 12px var(--cs)}
+  #rvp-workspace .kc .l{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #rvp-workspace .kc .tag{background:rgba(241,245,249,.95);border:1px solid #e2e8f0;border-radius:999px;padding:3px 10px;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#334155;white-space:nowrap}
+  #rvp-workspace .kc .v{position:relative;z-index:1;font-size:28px;font-weight:900;margin:10px 0 12px;color:var(--c);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  #rvp-workspace .kc .ft{position:relative;z-index:1;background:rgba(255,255,255,.85);border:1px solid #e2e8f0;border-radius:12px;padding:8px 11px}
+  #rvp-workspace .kc .fm{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px}
+  #rvp-workspace .kc .fm span{color:#64748b;font-weight:600}#rvp-workspace .kc .fm b{color:#0f172a;font-weight:800}
+  #rvp-workspace .kc .pb{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+  #rvp-workspace .kc .pb i{display:block;height:100%;border-radius:999px;background:var(--c)}
+  /* tables */
+  #rvp-workspace .card{border:1px solid #cbd5e1;box-shadow:0 6px 20px rgba(15,23,42,.07)}
+  #rvp-workspace .card h3{background:linear-gradient(90deg,#0f172a,#1e3a8a);color:#fff;border-bottom:0}
+  #rvp-workspace .card h3 .xb{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.35)}
+  #rvp-workspace table{border-collapse:separate;border-spacing:0}
+  #rvp-workspace th,#rvp-workspace td{border-right:1px solid #e2e8f0}
+  #rvp-workspace td{border-bottom:1px solid #e2e8f0}
+  #rvp-workspace th.gs,#rvp-workspace td.gs{border-left:2px solid #64748b}
+  #rvp-workspace thead th{border-bottom:1px solid #94a3b8}
+  #rvp-workspace td.cd{background:#f0fdfa;color:#115e59;font-weight:700}
+  #rvp-workspace td.ct{background:#fffbeb;color:#92400e;font-weight:700}
+  #rvp-workspace tbody tr:nth-child(even) td.cd{background:#e6faf6}
+  #rvp-workspace tbody tr:nth-child(even) td.ct{background:#fff5d6}
+  #rvp-workspace tbody td:first-child{font-weight:700;border-right:2px solid #94a3b8}
+  #rvp-workspace tfoot td{background:#e2e8f0;color:#0f172a;border-top:2px solid #475569}
   #rvp-workspace .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.04)}
   #rvp-workspace .card h3{margin:0;padding:12px 18px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center}
   #rvp-workspace .tw{overflow:auto;max-height:560px}
@@ -3212,17 +3239,20 @@ function mountRVP() {
     const th = (k, l, extra = '') => `<th${extra}${sortable ? ` data-tb="${id}" data-sk="${k}"` : ''}>${l}${sortable && st.k === k ? (st.d < 0 ? ' ▼' : ' ▲') : ''}</th>`;
     const GR = [['Day Start Pendency', 'dsp', '#0f766e'], ['Till Hrs Pendency', 'th', '#b45309']].map(([l, p, c]) => [l, keys.filter(k => k.startsWith(p) && /\d$/.test(k)), c]);
     const grouped = new Set(GR.flatMap(g => g[1])), rest = keys.filter(k => !grouped.has(k));
-    const grp = (l, n, c) => `<th colspan="${n}" style="cursor:default;text-align:center;background:${c};color:#fff">${l}</th>`;
-    return `<tr>${th('name', first, ' rowspan="2"')}${GR.map(([l, ks, c]) => grp(l, ks.length, c)).join('')}${tcols.map(c => grp(c.label, 4, '#1d4ed8')).join('')}` +
+    const grp = (l, n, c) => `<th class="gs" colspan="${n}" style="cursor:default;text-align:center;background:${c};color:#fff;font-size:11px;letter-spacing:.06em">${l}</th>`;
+    return `<tr>${th('name', first, ' rowspan="2" style="background:#0f172a;color:#fff"')}${GR.map(([l, ks, c]) => grp(l, ks.length, c)).join('')}${tcols.map(c => grp(c.label, 4, '#1d4ed8')).join('')}` +
       `${rest.map(k => th(k, RVP_LBL[k], ' rowspan="2"')).join('')}</tr>` +
-      `<tr class="r2">${GR.flatMap(g => g[1]).map(k => th(k, RVP_LBL[k])).join('')}${tcols.map(() => SUFL.map(l => `<th style="cursor:default">${l}</th>`).join('')).join('')}</tr>`;
+      `<tr class="r2">${GR.map(([, ks], gi) => ks.map((k, i) => th(k, RVP_LBL[k], ` class="${i ? '' : 'gs'}" style="background:${gi ? '#fef3c7;color:#92400e' : '#ccfbf1;color:#115e59'}"`)).join('')).join('')}` +
+      `${tcols.map(() => SUFL.map((l, i) => `<th class="${i ? '' : 'gs'}" style="cursor:default;background:#dbeafe;color:#1e40af">${l}</th>`).join('')).join('')}</tr>`;
   };
   // time-wise "Attempted %": (Attempted + Attempted CD + Cancelled + Picked) of day-start TIDs per age bucket / Day Start Pendency of that bucket
   const timeCells = (tcols, key, m, isTot) => tcols.map(c => SUF.map(sf => {
     const den = m[MI['dsp' + sf]], mm = isTot ? c.tot : (c.mp.get(key) || null);
-    return `<td>${den ? ((mm ? mm[MI['at' + sf]] : 0) * 100 / den).toFixed(1) + '%' : '–'}</td>`;
+    const v = den ? (mm ? mm[MI['at' + sf]] : 0) * 100 / den : null;
+    const heat = v === null ? '' : v >= 90 ? 'background:#bbf7d0;color:#14532d' : v >= 60 ? 'background:#fef08a;color:#713f12' : 'background:#fecaca;color:#7f1d1d';
+    return `<td class="${sf === '0' ? 'gs' : ''}" style="${heat};font-weight:700">${v === null ? '–' : v.toFixed(1) + '%'}</td>`;
   }).join('')).join('');
-  const rowHtml = (name, m, tcols = [], isTot = false) => `<td>${rvpEsc(name)}</td>` + TKEYS.slice(0, 8).map(k => `<td>${rvpN(m[MI[k]])}</td>`).join('') +
+  const rowHtml = (name, m, tcols = [], isTot = false) => `<td>${rvpEsc(name)}</td>` + TKEYS.slice(0, 8).map((k, i) => `<td class="${i < 4 ? 'cd' : 'ct'}${i % 4 ? '' : ' gs'}">${rvpN(m[MI[k]])}</td>`).join('') +
     timeCells(tcols, name, m, isTot);
   // one column group per slot of the selected date (up to the selected slot); a new slot adds a new group
   const timeCols = kf => {
@@ -3268,9 +3298,15 @@ function mountRVP() {
 
   function overview(rows) {
     const t = sumRows(rows), g = k => t[MI[k]];
+    const IC = {dsp: '🕒', na: '⏳', na_cd: '📞', att: '🙋', att_cd: '📲', byod: '📵', pkd: '✅', canc: '❌'};
+    const hexA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+    const nHubs = new Set(rows.map(r => r.hub)).size, firstT = slotsOf(S.date)[0].t;
     const kp = RVP_KPI.map(k => {
-      const sub = k === 'dsp' ? 'First run of the day (fixed)' : k === 'pkd' ? 'Picked % ' + pct(g('pkd'), g('total')) : k === 'canc' ? pct(g('canc'), g('total')) + ' of total' : k === 'new' || k === 'clr' ? 'vs previous slot' : pct(g(k), g('total')) + ' of total';
-      return `<div class="kc" style="--c:${RVP_COL[k]}"><div class="l">${RVP_LBL[k]}</div><div class="v">${rvpN(g(k))}</div><div class="s">${sub}</div></div>`;
+      const share = k === 'dsp' ? 100 : g('total') ? 100 * g(k) / g('total') : 0, c = RVP_COL[k];
+      const ftL = k === 'dsp' ? `Active Hubs (${S.date})` : 'Share of Total', ftV = k === 'dsp' ? nHubs.toLocaleString('en-IN') + ' Hubs' : share.toFixed(2) + '%';
+      const tag = k === 'dsp' ? '@ ' + firstT : 'FINAL BUCKET';
+      return `<div class="kc" style="--c:${c};--cb:${hexA(c, .12)};--cs:${hexA(c, .16)}"><div class="hd"><div class="tt"><div class="ico">${IC[k]}</div><div class="l">${RVP_LBL[k]}</div></div><span class="tag">${tag}</span></div>` +
+        `<div class="v">${rvpN(g(k))}</div><div class="ft"><div class="fm"><span>${ftL}</span><b>${ftV}</b></div><div class="pb"><i style="width:${Math.min(100, share)}%"></i></div></div></div>`;
     }).join('');
     const bk = ['na','na_cd','att','att_cd','byod','oth','pkd','canc'], tt = bk.reduce((a, k) => a + g(k), 0) || 1;
     const bar2 = `<div class="card"><h3>Final bucket mix</h3><div class="bar2">${bk.map(k => `<div style="width:${100 * g(k) / tt}%;background:${RVP_COL[k]}" title="${RVP_LBL[k]} ${rvpN(g(k))}"></div>`).join('')}</div>
@@ -3297,6 +3333,8 @@ function mountRVP() {
   function render() { renderBar(); renderSubs(); renderMain(); }
   render();
 }
+
+
 
 
 
