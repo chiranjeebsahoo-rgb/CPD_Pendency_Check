@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=15e5fbbbd0")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=ee99476b08")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3160,9 +3160,18 @@ function mountRVP() {
   #rvp-workspace .mp{position:absolute;top:100%;left:0;margin-top:4px;z-index:60;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.2);padding:8px;width:260px}
   #rvp-workspace .mp .msq{min-width:0;width:100%;max-width:none;box-sizing:border-box;margin-bottom:6px}
   #rvp-workspace .mp .ml{max-height:260px;overflow:auto}
-  #rvp-workspace .mp label{display:flex;gap:8px;align-items:center;padding:4px 6px;font-size:12px;font-weight:600;cursor:pointer;border-radius:6px}
+  #rvp-workspace .mp label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;gap:9px;align-items:center;text-align:left!important;width:auto!important;margin:0!important;padding:5px 8px;font-size:12px;font-weight:600;color:#0f172a;cursor:pointer;border-radius:6px;white-space:normal}
   #rvp-workspace .mp label:hover{background:#eff6ff}
-  #rvp-workspace .mp label input{min-width:0;width:auto;padding:0;margin:0}
+  #rvp-workspace .mp label input{display:inline-block!important;flex:0 0 15px;min-width:0!important;width:15px!important;height:15px;padding:0!important;margin:0!important;accent-color:#2563eb}
+  #rvp-workspace .bar{align-items:center;gap:8px 10px}
+  #rvp-workspace .bar>select,#rvp-workspace details.ms>summary{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:140px;width:150px;max-width:150px}
+  #rvp-workspace .bar>select{display:block;width:150px}
+  #rvp-workspace details.ms>summary::after{content:"▾";font-size:11px;color:#64748b;flex-shrink:0}
+  #rvp-workspace .chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 20px 0}
+  #rvp-workspace .chips:empty{display:none}
+  #rvp-workspace .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#dbeafe;border:1px solid #bfdbfe;color:#1e3a8a;font-size:12px;font-weight:700}
+  #rvp-workspace .chip b{cursor:pointer;font-size:13px;line-height:1;color:#2563eb}
+  #rvp-workspace .chip b:hover{color:#dc2626}
   #rvp-workspace .mp .mx{padding:4px 6px;font-size:11px;color:#64748b}
   #rvp-workspace .mp .mc{font-size:11px;font-weight:700;color:#2563eb;cursor:pointer;padding:2px 6px}
   #rvp-workspace button.rs{padding:7px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:700;background:#fff;cursor:pointer}
@@ -3224,7 +3233,7 @@ function mountRVP() {
   #rvp-workspace .leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
   #rvp-workspace .xb{padding:5px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:11px;font-weight:700;cursor:pointer}
   </style>
-  <div class="bar" id="rvp-bar"></div><div class="subs" id="rvp-subs"></div><div id="rvp-main"></div></div>`;
+  <div class="bar" id="rvp-bar"></div><div class="chips" id="rvp-chips"></div><div class="subs" id="rvp-subs"></div><div id="rvp-main"></div></div>`;
 
   const bar = $('rvp-bar'), main = $('rvp-main'), subs = $('rvp-subs');
 
@@ -3232,7 +3241,17 @@ function mountRVP() {
     const set = [...new Set(rows.map(r => r[key]))].sort();
     return set;
   }
+  function chips() {
+    $('rvp-chips').innerHTML = RVP_FILT.flatMap(([k, l]) => (S.f[k] || []).map(v => `<span class="chip">${rvpEsc(l.replace('All ', ''))}: ${rvpEsc(v)} <b data-ck="${k}" data-cv="${rvpEsc(v)}">✕</b></span>`)).join('');
+  }
+  $('rvp-chips').onclick = e => {
+    const b = e.target.closest('[data-ck]');
+    if (!b) return;
+    S.f[b.dataset.ck] = (S.f[b.dataset.ck] || []).filter(x => x !== b.dataset.cv);
+    renderBar(); renderMain();
+  };
   function renderBar() {
+    chips();
     const rows = cur();
     const so = (arr, sel, fn) => arr.map(x => `<option value="${rvpEsc(fn ? fn(x)[0] : x)}"${(fn ? fn(x)[0] : x) === sel ? ' selected' : ''}>${rvpEsc(fn ? fn(x)[1] : x)}</option>`).join('');
     bar.innerHTML = `<select id="f-date">${so(dates, S.date, d => [d, '📅 Date · ' + d])}</select>
@@ -3258,9 +3277,9 @@ function mountRVP() {
       ml.onchange = e => {
         const v = e.target.value, a = S.f[k] || (S.f[k] = []);
         if (e.target.checked) { if (!a.includes(v)) a.push(v); } else S.f[k] = a.filter(x => x !== v);
-        label(); renderMain();
+        label(); chips(); renderMain();
       };
-      d.querySelector('.mc').onclick = () => { S.f[k] = []; label(); fill(); renderMain(); };
+      d.querySelector('.mc').onclick = () => { S.f[k] = []; label(); chips(); fill(); renderMain(); };
     });
     if (!S.outside) { S.outside = true; document.addEventListener('click', e => { document.querySelectorAll('#rvp-bar details.ms[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); }); }
     let tm; $('f-q').oninput = e => { clearTimeout(tm); const v = e.target.value; tm = setTimeout(() => { S.q = v; renderMain(); }, 250); };
