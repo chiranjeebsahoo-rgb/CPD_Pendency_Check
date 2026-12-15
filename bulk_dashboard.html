@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=f02dec1e8d")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=ca3eb05648")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3175,12 +3175,16 @@ function mountRVP() {
   #rvp-workspace .mp .mx{padding:4px 6px;font-size:11px;color:#64748b}
   #rvp-workspace .mp .mc{font-size:11px;font-weight:700;color:#2563eb;cursor:pointer;padding:2px 6px}
   #rvp-workspace button.rs{padding:7px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:700;background:#fff;cursor:pointer}
-  #rvp-workspace .subs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
-  #rvp-workspace .subs button{padding:8px 16px;border-radius:999px;border:1px solid #dbe3ef;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer}
-  #rvp-workspace .subs button.on{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:transparent;color:#fff}
+  #rvp-workspace .subs{display:flex;flex-wrap:nowrap;gap:6px;padding:8px 20px 2px;overflow-x:auto;scrollbar-width:none}
+  #rvp-workspace .subs::-webkit-scrollbar{display:none}
+  #rvp-workspace .subs button{flex:0 0 auto;padding:6px 13px;border-radius:999px;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s}
+  #rvp-workspace .subs button:hover{background:#e0e7ff;border-color:#818cf8}
+  #rvp-workspace .subs button.on{background:linear-gradient(135deg,#4338ca,#0891b2);border-color:transparent;color:#fff;box-shadow:0 4px 10px rgba(67,56,202,.3)}
+  #rvp-workspace .mp .mh{display:flex;justify-content:space-between;padding:0 2px 4px}
+  #rvp-workspace .mp .ma{color:#0f766e}
   #rvp-workspace a.rtid{cursor:pointer;color:#b45309;font-weight:800;text-decoration:underline;text-underline-offset:2px}
   #rvp-workspace a.rtid:hover{color:#dc2626}
-  #rvp-main{padding:14px 20px 32px;display:flex;flex-direction:column;gap:16px}
+  #rvp-main{padding:8px 20px 28px;display:flex;flex-direction:column;gap:12px}
   #rvp-workspace .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   @media(max-width:1180px){#rvp-workspace .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:560px){#rvp-workspace .kpis{grid-template-columns:1fr}}
@@ -3258,7 +3262,7 @@ function mountRVP() {
     const so = (arr, sel, fn) => arr.map(x => `<option value="${rvpEsc(fn ? fn(x)[0] : x)}"${(fn ? fn(x)[0] : x) === sel ? ' selected' : ''}>${rvpEsc(fn ? fn(x)[1] : x)}</option>`).join('');
     bar.innerHTML = `<select id="f-date">${so(dates, S.date, d => [d, '📅 Date · ' + d])}</select>
       <select id="f-slot">${so(slotsOf(S.date), S.slot, s => [s.k, '🕒 Slot · ' + s.t])}</select>` +
-      RVP_FILT.map(([k, lbl]) => `<details class="ms" data-f="${k}"><summary></summary><div class="mp"><input class="msq" placeholder="Search…"><div class="mc">Clear</div><div class="ml"></div></div></details>`).join('') +
+      RVP_FILT.map(([k, lbl]) => `<details class="ms" data-f="${k}"><summary></summary><div class="mp"><input class="msq" placeholder="Search…"><div class="mh"><span class="mc ma">Select all</span><span class="mc mn">Clear</span></div><div class="ml"></div></div></details>`).join('') +
       `<input id="f-q" placeholder="🔍 Search Hub / AM / RM / Agent / PinCode…" value="${rvpEsc(S.q)}"><button class="rs" id="f-rs">↺ Reset</button>`;
     $('f-date').onchange = e => { S.date = e.target.value; S.slot = slotsOf(S.date).slice(-1)[0].k; render(); };
     $('f-slot').onchange = e => { S.slot = e.target.value; render(); };
@@ -3281,7 +3285,8 @@ function mountRVP() {
         if (e.target.checked) { if (!a.includes(v)) a.push(v); } else S.f[k] = a.filter(x => x !== v);
         label(); chips(); renderMain();
       };
-      d.querySelector('.mc').onclick = () => { S.f[k] = []; label(); chips(); fill(); renderMain(); };
+      d.querySelector('.mn').onclick = () => { S.f[k] = []; label(); chips(); fill(); renderMain(); };
+      d.querySelector('.ma').onclick = () => { const t = q.value.toLowerCase(); S.f[k] = opts(k, cur()).filter(v => !t || String(v).toLowerCase().includes(t)); label(); chips(); fill(); renderMain(); };
     });
     if (!S.outside) { S.outside = true; document.addEventListener('click', e => { document.querySelectorAll('#rvp-bar details.ms[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); }); }
     let tm; $('f-q').oninput = e => { clearTimeout(tm); const v = e.target.value; tm = setTimeout(() => { S.q = v; renderMain(); }, 250); };
@@ -3472,17 +3477,6 @@ function mountRVP() {
   function render() { renderBar(); renderSubs(); renderMain(); }
   render();
 }
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* ========================================= */
