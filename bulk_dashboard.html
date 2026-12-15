@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=ee99476b08")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=f02dec1e8d")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3178,6 +3178,8 @@ function mountRVP() {
   #rvp-workspace .subs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
   #rvp-workspace .subs button{padding:8px 16px;border-radius:999px;border:1px solid #dbe3ef;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer}
   #rvp-workspace .subs button.on{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:transparent;color:#fff}
+  #rvp-workspace a.rtid{cursor:pointer;color:#b45309;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+  #rvp-workspace a.rtid:hover{color:#dc2626}
   #rvp-main{padding:14px 20px 32px;display:flex;flex-direction:column;gap:16px}
   #rvp-workspace .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   @media(max-width:1180px){#rvp-workspace .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -3313,7 +3315,9 @@ function mountRVP() {
     // count pill + % pill (value with percentage), like the CPD cards
     return `<td class="${sf === '0' ? 'gs' : ''}"><span class="pl cn">${rvpN(n)}</span><span class="pl pc" style="${heat}">${v === null ? '–' : v.toFixed(2) + '%'}</span></td>`;
   }).join('')).join('');
-  const rowHtml = (name, m, tcols = [], isTot = false) => `<td>${rvpEsc(name)}</td>` + TKEYS.slice(0, 8).map((k, i) => `<td class="${i < 4 ? 'cd' : 'ct'}${i % 4 ? '' : ' gs'}">${rvpN(m[MI[k]])}</td>`).join('') +
+  // Till Hrs Pendency cells (i >= 4) with a value are clickable -> TID list (dim id = table id; '' + isTot = all rows)
+  const thCell = (n, id, name, isTot, a) => n && id ? `<a class="rtid" data-d="${isTot ? '' : id}" data-n="${rvpEsc(name)}" data-a="${a}" title="Click to view TIDs">${rvpN(n)}</a>` : rvpN(n);
+  const rowHtml = (name, m, tcols = [], isTot = false, id = '') => `<td>${rvpEsc(name)}</td>` + TKEYS.slice(0, 8).map((k, i) => `<td class="${i < 4 ? 'cd' : 'ct'}${i % 4 ? '' : ' gs'}">${i < 4 ? rvpN(m[MI[k]]) : thCell(m[MI[k]], id, name, isTot, i - 4)}</td>`).join('') +
     timeCells(tcols, name, m, isTot);
   // one column group per slot of the selected date (up to the selected slot); a new slot adds a new group
   const timeCols = kf => {
@@ -3337,8 +3341,8 @@ function mountRVP() {
     const more = items.length > lim.length ? `<div class="more"><button class="xb" data-more="${id}" data-n="500">Show 500 more</button> <button class="xb" data-more="${id}" data-n="all">Show all ${rvpN(items.length)}</button></div>` : '';
     if (title === 'GM wise') title = 'GM Executive Summary';
     return `<div class="card"><h3><span>${title} · showing ${rvpN(lim.length)} of ${rvpN(items.length)} rows</span><button class="xb" data-csv="${id}">⬇ CSV</button></h3>
-      <div class="tw"><table><thead>${head(id, first, TKEYS, true, tcols)}</thead><tbody>${lim.map(i => `<tr>${rowHtml(i.k, i.m, tcols)}</tr>`).join('')}</tbody>
-      <tfoot><tr>${rowHtml('Total', tot, tcols, true)}</tr></tfoot></table></div>${more}</div>`;
+      <div class="tw"><table><thead>${head(id, first, TKEYS, true, tcols)}</thead><tbody>${lim.map(i => `<tr>${rowHtml(i.k, i.m, tcols, false, id)}</tr>`).join('')}</tbody>
+      <tfoot><tr>${rowHtml('Total', tot, tcols, true, id)}</tr></tfoot></table></div>${more}</div>`;
   }
   function csv(first, items, name) {
     const lines = [[first, ...TKEYS.map(k => RVP_LBL[k])].join(',')];
@@ -3347,7 +3351,72 @@ function mountRVP() {
     a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'}));
     a.download = `rvp_${name}_${S.slot}.csv`; a.click();
   }
+  // ---- TID drill-down (Rev_TID/<slot>.js) ----
+  const TID_COLS = [['ShipmentId', 't'], ['RM', 'rm'], ['AM', 'am'], ['DeliveryHubName', 'hub'], ['CustomerPinCode', 'pin'], ['HubCity', 'hcity'], ['Dist', 'dist'], ['HubState', 'hstate'],
+    ['ShipmentValue', 'v'], ['DH_ODH_MDH', 'ht'], ['No. of Attempts', 'natt'], ['Current Location', 'loc'], ['Final_Status', 'fs'], ['Final_Bucket', 'fb']];
+  const loadTids = k => {
+    window.REVTIDS = window.REVTIDS || {};
+    if (window.REVTIDS[k]) return Promise.resolve(window.REVTIDS[k]);
+    const bases = [R.tidDir, '../Reverse_Report/Rev_TID', 'Rev_TID'].filter(Boolean);
+    return new Promise((ok, no) => {
+      let i = 0;
+      const next = () => {
+        if (i >= bases.length) return no(new Error('Rev_TID/' + k + '.js not found'));
+        const sc = document.createElement('script');
+        sc.src = bases[i++] + '/' + k + '.js';
+        sc.onload = () => window.REVTIDS[k] ? ok(window.REVTIDS[k]) : next();
+        sc.onerror = () => { sc.remove(); next(); };
+        document.head.appendChild(sc);
+      };
+      next();
+    });
+  };
+  async function openTids(dim, name, age) {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.innerHTML = '<div style="background:#fff;border-radius:16px;width:min(1400px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif"><div style="padding:30px;text-align:center;color:#64748b">Loading TIDs…</div></div>';
+    document.body.appendChild(ov);
+    const box = ov.firstChild, close = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) close(); };
+    let D;
+    try { D = await loadTids(S.slot); } catch (err) {
+      box.innerHTML = `<div style="padding:30px;color:#b91c1c;text-align:center">${rvpEsc(err.message)}<br><small style="color:#64748b">Run the build once so Output_Folder\\Reverse_Report\\Rev_TID is created.</small><br><br><button style="padding:7px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:700;background:#fff;cursor:pointer" id="rt-x">Close</button></div>`;
+      box.querySelector('#rt-x').onclick = close;
+      return;
+    }
+    const q = S.q.toLowerCase(), F = D.f, I = D.i, rows = [];
+    for (let j = 0; j < D.n; j++) {
+      if (D.a[j] !== age) continue;
+      const g = k => F[k][I[k][j]];
+      if (dim && g(dim) !== name) continue;
+      if (!RVP_FILT.every(([k]) => !(S.f[k] && S.f[k].length) || S.f[k].includes(g(k)))) continue;
+      if (q && !(g('hub') + ' ' + g('am') + ' ' + g('rm') + ' ' + g('agent') + ' ' + g('pin') + ' ' + g('city') + ' ' + g('partner')).toLowerCase().includes(q)) continue;
+      rows.push(TID_COLS.map(([, k]) => k === 't' ? D.t[j] : k === 'v' ? D.v[j] : g(k)));
+    }
+    const title = `Till Hrs Pendency · ${SUFL[age]} · ${dim ? RVP_DIM[dim][0] + ': ' + name : 'Total'} · ${S.date} ${snapOf(S.slot).t}`;
+    box.innerHTML = `<div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #e2e8f0"><b style="flex:1;font-size:14px;color:#0f172a">${rvpEsc(title)} · <span id="rt-c">${rvpN(rows.length)}</span> TIDs</b>
+      <input id="rt-q" placeholder="Search…" style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;min-width:220px"><button style="padding:7px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:700;background:#fff;cursor:pointer" id="rt-csv">⬇ CSV</button><button style="padding:7px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:700;background:#fff;cursor:pointer" id="rt-x">✕ Close</button></div>
+      <div id="rt-b" style="overflow:auto"></div>`;
+    let vis = rows;
+    const draw = () => {
+      box.querySelector('#rt-c').textContent = rvpN(vis.length);
+      box.querySelector('#rt-b').innerHTML = `<table style="border-collapse:collapse;font-size:12px;width:100%"><thead><tr>${TID_COLS.map(c => `<th style="position:sticky;top:0;background:#b45309;color:#fff;padding:8px 10px;text-align:left;white-space:nowrap">${c[0]}</th>`).join('')}</tr></thead><tbody>` +
+        vis.slice(0, 1000).map(r => `<tr>${r.map((v, i) => `<td style="padding:6px 10px;border-bottom:1px solid #f1f5f9;white-space:nowrap${i === 8 ? ';text-align:right' : ''}">${rvpEsc(i === 8 ? rvpN(v) : v)}</td>`).join('')}</tr>`).join('') +
+        `</tbody></table>${vis.length > 1000 ? `<div style="padding:10px;text-align:center;color:#64748b;font-size:12px">Showing first 1,000 of ${rvpN(vis.length)} — use ⬇ CSV for all</div>` : ''}`;
+    };
+    draw();
+    box.querySelector('#rt-x').onclick = close;
+    box.querySelector('#rt-q').oninput = e => { const s = e.target.value.toLowerCase(); vis = s ? rows.filter(r => r.join(' ').toLowerCase().includes(s)) : rows; draw(); };
+    box.querySelector('#rt-csv').onclick = () => {
+      const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + [TID_COLS.map(c => c[0]), ...vis].map(r => r.map(esc).join(',')).join('\n')], {type: 'text/csv'}));
+      a.download = `rvp_till_hrs_${SUF[age]}_${S.slot}.csv`; a.click();
+    };
+  }
   main.onclick = e => {
+    const rt = e.target.closest('a.rtid');
+    if (rt) { openTids(rt.dataset.d, rt.dataset.n, +rt.dataset.a); return; }
     const th = e.target.closest('th[data-tb]');
     if (th) {
       const id = th.dataset.tb, k = th.dataset.sk, st = S.sorts[id] || {k: 'dsp', d: -1};
