@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=b45d386f36")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=8e4bc895c5")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3186,6 +3186,8 @@ function mountRVP() {
   #rvp-workspace td{border-bottom:1px solid #e2e8f0}
   #rvp-workspace th.gs,#rvp-workspace td.gs{border-left:2px solid #64748b}
   #rvp-workspace thead th{border-bottom:1px solid #94a3b8}
+  #rvp-workspace .pl{display:inline-block;padding:3px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:11.5px;font-weight:800;margin-left:5px}
+  #rvp-workspace .pl.cn{background:#fff;color:#1d4ed8;border-color:#bfdbfe;margin-left:0}
   #rvp-workspace td.cd{background:#f0fdfa;color:#115e59;font-weight:700}
   #rvp-workspace td.ct{background:#fffbeb;color:#92400e;font-weight:700}
   #rvp-workspace tbody tr:nth-child(even) td.cd{background:#e6faf6}
@@ -3252,9 +3254,10 @@ function mountRVP() {
   // time-wise "Attempted %": (Attempted + Attempted CD + Cancelled + Picked) of day-start TIDs per age bucket / Day Start Pendency of that bucket
   const timeCells = (tcols, key, m, isTot) => tcols.map(c => SUF.map(sf => {
     const den = m[MI['dsp' + sf]], mm = isTot ? c.tot : (c.mp.get(key) || null);
-    const v = den ? (mm ? mm[MI['at' + sf]] : 0) * 100 / den : null;
-    const heat = v === null ? '' : v >= 90 ? 'background:#bbf7d0;color:#14532d' : v >= 60 ? 'background:#fef08a;color:#713f12' : 'background:#fecaca;color:#7f1d1d';
-    return `<td class="${sf === '0' ? 'gs' : ''}" style="${heat};font-weight:700">${v === null ? '–' : v.toFixed(1) + '%'}</td>`;
+    const n = mm ? mm[MI['at' + sf]] : 0, v = den ? n * 100 / den : null;
+    const heat = v === null ? 'background:#f1f5f9;color:#64748b' : v >= 90 ? 'background:#dcfce7;color:#166534;border-color:#86efac' : v >= 60 ? 'background:#fef9c3;color:#854d0e;border-color:#fde047' : 'background:#fee2e2;color:#991b1b;border-color:#fca5a5';
+    // count pill + % pill (value with percentage), like the CPD cards
+    return `<td class="${sf === '0' ? 'gs' : ''}"><span class="pl cn">${rvpN(n)}</span><span class="pl pc" style="${heat}">${v === null ? '–' : v.toFixed(2) + '%'}</span></td>`;
   }).join('')).join('');
   const rowHtml = (name, m, tcols = [], isTot = false) => `<td>${rvpEsc(name)}</td>` + TKEYS.slice(0, 8).map((k, i) => `<td class="${i < 4 ? 'cd' : 'ct'}${i % 4 ? '' : ' gs'}">${rvpN(m[MI[k]])}</td>`).join('') +
     timeCells(tcols, name, m, isTot);
