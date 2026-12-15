@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=2125babbe8")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=15e5fbbbd0")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3102,9 +3102,9 @@ function mountCPD() {
 const RVP_LBL = {total:'Total',dsp:'Day Start Pendency',dsp0:'D0',dsp1:'D1',dsp2:'D2',dsp48:'>48Hrs',th0:'D0',th1:'D1',th2:'D2',th48:'>48Hrs',na:'No Attempt',na_cd:'No Attempt_CD',att:'Attempted',att_cd:'Attempted_CD',byod:'BYOD Fail',oth:'Other',pkd:'Picked',canc:'Cancelled',new:'New',clr:'Cleared'};
 const RVP_COL = {total:'#2563eb',dsp:'#0f766e',dsp0:'#0f766e',dsp1:'#0f766e',dsp2:'#0f766e',dsp48:'#0f766e',th0:'#b45309',th1:'#b45309',th2:'#b45309',th48:'#b45309',na:'#dc2626',na_cd:'#b91c1c',att:'#7c3aed',att_cd:'#6d28d9',byod:'#64748b',oth:'#94a3b8',pkd:'#16a34a',canc:'#475569',new:'#ea580c',clr:'#059669'};
 const RVP_KPI = ['dsp','na','na_cd','att','att_cd','byod','pkd','canc'];
-const RVP_TABS = [['overview','📊 Overview'],['rm','🧑‍💼 RM'],['am','👥 AM'],['hub','🏭 Hub'],['partner','🚚 Partner'],['agent','🧍 AgentName'],['pin','📍 CustomerPinCode'],['city','🏙️ City'],['hourly','⏱ Hourly Trail'],['daily','📅 Day-wise Trail']];
-const RVP_DIM = {rm:['RM',r=>r.rm],am:['AM',r=>r.am],hub:['Hub',r=>r.hub],partner:['Partner',r=>r.partner],agent:['AgentName',r=>r.agent],pin:['CustomerPinCode',r=>r.pin],city:['City',r=>r.city]};
-const RVP_FILT = [['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH'],['agent','All AgentName'],['pin','All CustomerPinCode'],['city','All City']];
+const RVP_TABS = [['overview','📊 Overview'],['gm','👔 GM'],['rm','🧑‍💼 RM'],['am','👥 AM'],['hub','🏭 Hub'],['partner','🚚 Partner'],['agent','🧍 AgentName'],['pin','📍 CustomerPinCode'],['city','🏙️ City'],['hourly','⏱ Hourly Trail'],['daily','📅 Day-wise Trail']];
+const RVP_DIM = {gm:['GM',r=>r.gm],rm:['RM',r=>r.rm],am:['AM',r=>r.am],hub:['Hub',r=>r.hub],partner:['Partner',r=>r.partner],agent:['AgentName',r=>r.agent],pin:['CustomerPinCode',r=>r.pin],city:['City',r=>r.city]};
+const RVP_FILT = [['gm','All GM'],['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH'],['agent','All AgentName'],['pin','All CustomerPinCode'],['city','All City']];
 const rvpEsc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rvpN = v => (v || 0).toLocaleString('en-IN');
 
@@ -3135,7 +3135,7 @@ function mountRVP() {
   const snapOf = k => R.snaps.find(s => s.k === k);
   const filt = rows => {
     const q = S.q.toLowerCase();
-    return rows.filter(r => RVP_FILT.every(([k]) => !S.f[k] || r[k] === S.f[k]) &&
+    return rows.filter(r => RVP_FILT.every(([k]) => !(S.f[k] && S.f[k].length) || S.f[k].includes(r[k])) &&
       (!q || (r.hub + ' ' + r.am + ' ' + r.rm + ' ' + r.agent + ' ' + r.pin + ' ' + r.city + ' ' + r.partner).toLowerCase().includes(q)));
   };
   const zero = () => new Array(M.length).fill(0);
@@ -3153,6 +3153,18 @@ function mountRVP() {
   #rvp-workspace .bar{position:sticky;top:49px;z-index:15;display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;background:rgba(255,255,255,.94);border-bottom:1px solid #e2e8f0}
   #rvp-workspace select,#rvp-workspace input{padding:7px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:600;background:#f8fafc;color:#0f172a;max-width:200px}
   #rvp-workspace input{min-width:230px;max-width:none}
+  #rvp-workspace details.ms{position:relative}
+  #rvp-workspace details.ms>summary{list-style:none;cursor:pointer;padding:7px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:600;background:#f8fafc;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+  #rvp-workspace details.ms>summary::-webkit-details-marker{display:none}
+  #rvp-workspace details.ms.has>summary{background:#dbeafe;border-color:#93c5fd;color:#1e3a8a}
+  #rvp-workspace .mp{position:absolute;top:100%;left:0;margin-top:4px;z-index:60;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.2);padding:8px;width:260px}
+  #rvp-workspace .mp .msq{min-width:0;width:100%;max-width:none;box-sizing:border-box;margin-bottom:6px}
+  #rvp-workspace .mp .ml{max-height:260px;overflow:auto}
+  #rvp-workspace .mp label{display:flex;gap:8px;align-items:center;padding:4px 6px;font-size:12px;font-weight:600;cursor:pointer;border-radius:6px}
+  #rvp-workspace .mp label:hover{background:#eff6ff}
+  #rvp-workspace .mp label input{min-width:0;width:auto;padding:0;margin:0}
+  #rvp-workspace .mp .mx{padding:4px 6px;font-size:11px;color:#64748b}
+  #rvp-workspace .mp .mc{font-size:11px;font-weight:700;color:#2563eb;cursor:pointer;padding:2px 6px}
   #rvp-workspace button.rs{padding:7px 14px;border:1px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:700;background:#fff;cursor:pointer}
   #rvp-workspace .subs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 4px}
   #rvp-workspace .subs button{padding:8px 16px;border-radius:999px;border:1px solid #dbe3ef;background:#fff;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer}
@@ -3225,11 +3237,32 @@ function mountRVP() {
     const so = (arr, sel, fn) => arr.map(x => `<option value="${rvpEsc(fn ? fn(x)[0] : x)}"${(fn ? fn(x)[0] : x) === sel ? ' selected' : ''}>${rvpEsc(fn ? fn(x)[1] : x)}</option>`).join('');
     bar.innerHTML = `<select id="f-date">${so(dates, S.date, d => [d, '📅 Date · ' + d])}</select>
       <select id="f-slot">${so(slotsOf(S.date), S.slot, s => [s.k, '🕒 Slot · ' + s.t])}</select>` +
-      RVP_FILT.map(([k, lbl]) => `<select data-f="${k}"><option value="">${lbl}</option>${so(opts(k, rows), S.f[k] || '')}</select>`).join('') +
+      RVP_FILT.map(([k, lbl]) => `<details class="ms" data-f="${k}"><summary></summary><div class="mp"><input class="msq" placeholder="Search…"><div class="mc">Clear</div><div class="ml"></div></div></details>`).join('') +
       `<input id="f-q" placeholder="🔍 Search Hub / AM / RM / Agent / PinCode…" value="${rvpEsc(S.q)}"><button class="rs" id="f-rs">↺ Reset</button>`;
     $('f-date').onchange = e => { S.date = e.target.value; S.slot = slotsOf(S.date).slice(-1)[0].k; render(); };
     $('f-slot').onchange = e => { S.slot = e.target.value; render(); };
-    bar.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { S.f[el.dataset.f] = el.value; render(); });
+    // multi-select dropdowns (list is built only when opened; capped at 300 visible entries, use search to narrow)
+    bar.querySelectorAll('details.ms').forEach(d => {
+      const k = d.dataset.f, lbl = RVP_FILT.find(f => f[0] === k)[1], sm = d.querySelector('summary'), ml = d.querySelector('.ml'), q = d.querySelector('.msq');
+      const label = () => { const n = (S.f[k] || []).length; sm.textContent = n ? lbl.replace('All ', '') + ' (' + n + ')' : lbl; d.classList.toggle('has', !!n); };
+      const fill = () => {
+        const sel = S.f[k] || [], t = q.value.toLowerCase();
+        const all = opts(k, cur()).filter(v => !t || String(v).toLowerCase().includes(t));
+        all.sort((a, b) => sel.includes(b) - sel.includes(a));   // selected first
+        ml.innerHTML = all.slice(0, 300).map(v => `<label><input type="checkbox" value="${rvpEsc(v)}"${sel.includes(v) ? ' checked' : ''}>${rvpEsc(v)}</label>`).join('') +
+          (all.length > 300 ? `<div class="mx">+${all.length - 300} more — type to search</div>` : '') || '<div class="mx">No match</div>';
+      };
+      label();
+      d.addEventListener('toggle', () => { if (d.open) { q.value = ''; fill(); q.focus(); } });
+      q.oninput = fill;
+      ml.onchange = e => {
+        const v = e.target.value, a = S.f[k] || (S.f[k] = []);
+        if (e.target.checked) { if (!a.includes(v)) a.push(v); } else S.f[k] = a.filter(x => x !== v);
+        label(); renderMain();
+      };
+      d.querySelector('.mc').onclick = () => { S.f[k] = []; label(); fill(); renderMain(); };
+    });
+    if (!S.outside) { S.outside = true; document.addEventListener('click', e => { document.querySelectorAll('#rvp-bar details.ms[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); }); }
     let tm; $('f-q').oninput = e => { clearTimeout(tm); const v = e.target.value; tm = setTimeout(() => { S.q = v; renderMain(); }, 250); };
     $('f-rs').onclick = () => { S.f = {}; S.q = ''; render(); };
   }
@@ -3283,6 +3316,7 @@ function mountRVP() {
     const tot = zero(); items.forEach(i => i.m.forEach((v, j) => tot[j] += v));
     const lim = items.slice(0, S.limits[id] || 100);   // render few rows first (keeps scrolling smooth); "Show more" adds the rest on demand
     const more = items.length > lim.length ? `<div class="more"><button class="xb" data-more="${id}" data-n="500">Show 500 more</button> <button class="xb" data-more="${id}" data-n="all">Show all ${rvpN(items.length)}</button></div>` : '';
+    if (title === 'GM wise') title = 'GM Executive Summary';
     return `<div class="card"><h3><span>${title} · showing ${rvpN(lim.length)} of ${rvpN(items.length)} rows</span><button class="xb" data-csv="${id}">⬇ CSV</button></h3>
       <div class="tw"><table><thead>${head(id, first, TKEYS, true, tcols)}</thead><tbody>${lim.map(i => `<tr>${rowHtml(i.k, i.m, tcols)}</tr>`).join('')}</tbody>
       <tfoot><tr>${rowHtml('Total', tot, tcols, true)}</tr></tfoot></table></div>${more}</div>`;
