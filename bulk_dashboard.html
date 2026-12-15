@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -340,7 +340,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
     <header class="top" id="topHeader">
       <button class="btn" id="tog" title="Toggle menu">☰</button>
       <b id="ttl">Forward</b><span class="gmb" id="gmb" hidden></span>
-      <div class="sp"></div><span class="hmeta" id="cpd-meta" hidden></span><button class="btn" id="theme">◐</button>
+      <div class="sp"></div><span class="hmeta" id="cpd-meta" hidden></span><span class="hmeta" id="rvp-meta" hidden></span><button class="btn" id="theme">◐</button>
     </header>
     <!-- Dynamic Content Target -->
     <main id="workspace"></main>
@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=8e4bc895c5")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=a57dfa626d")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -372,7 +372,7 @@ const DATA=JSON.parse(await new Response(
   });
   delete c.snapKeys;
 })();
-/* ========================================= */
+﻿/* ========================================= */
 /* 1. SHARED UTILS                           */
 /* ========================================= */
 const $ = id => document.getElementById(id);
@@ -3117,6 +3117,8 @@ function mountRVP() {
     return;
   }
   const dates = [...new Set(R.snaps.map(s => s.d))].sort();
+  const lastSn = R.snaps[R.snaps.length - 1];   // header: latest Bulk (RspsSlot) and Multi cron times
+  rvp-meta.textContent = 'Bulk ' + lastSn.t + ' · Multi ' + (lastSn.ms || '–');
   const S = {date: dates[dates.length - 1], slot: null, f: {}, q: '', tab: 'overview', };
   const slotsOf = d => R.snaps.filter(s => s.d === d).sort((a, b) => a.m - b.m);
   S.slot = slotsOf(S.date).slice(-1)[0].k;
@@ -3359,6 +3361,7 @@ function mountRVP() {
 
 
 
+
 /* ========================================= */
 /* 4. APP ROUTER & INITIALIZATION            */
 /* ========================================= */
@@ -3368,6 +3371,7 @@ function mountWorkspace(mKey) {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.t === mKey));
   $('app').classList.remove('mopen');
   $('cpd-meta').hidden = mKey !== 'cpd';  // "N Multi Slots · date · Built" lives in the top header (CPD tab only)
+  rvp-meta.hidden = mKey !== 'reverse';  // latest Bulk (RspsSlot) / Multi cron times, set by mountRVP
   try { location.hash = mKey; } catch (e) {}
 
   if (mKey === 'cpd') {
@@ -3409,6 +3413,7 @@ $('built').textContent = 'Built ' + DATA.built;
 $('gmb').textContent = DATA.gm ? 'GM · ' + DATA.gm : '';
 $('gmb').hidden = !DATA.gm;
 (() => { const h = (location.hash || '').slice(1); mountWorkspace(['cpd','forward','reverse','rvp_d0','loss'].includes(h) ? h : 'cpd'); })();
+
 </script>
 </body>
 </html>
