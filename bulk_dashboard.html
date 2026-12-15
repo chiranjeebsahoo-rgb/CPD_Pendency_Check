@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=a3de66b005")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=e523eb5ff0")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3096,7 +3096,7 @@ function mountCPD() {
 
 
 
-﻿/* ========================================= */
+/* ========================================= */
 /* 3b. RVP INTRADAY SUMMARY (Reverse)        */
 /* ========================================= */
 const RVP_LBL = {total:'Total',dsp:'Day Start Pendency',dsp0:'D0',dsp1:'D1',dsp2:'D2',dsp48:'>48Hrs',th0:'D0',th1:'D1',th2:'D2',th48:'>48Hrs',na:'No Attempt',na_cd:'No Attempt_CD',att:'Attempted',att_cd:'Attempted_CD',byod:'BYOD Fail',oth:'Other',pkd:'Picked',canc:'Cancelled',new:'New',clr:'Cleared'};
@@ -3177,7 +3177,7 @@ function mountRVP() {
   #rvp-workspace .kc .pb i{display:block;height:100%;border-radius:999px;background:var(--c)}
   /* tables */
   #rvp-workspace .card{border:1px solid #cbd5e1;box-shadow:0 2px 8px rgba(15,23,42,.08);content-visibility:auto;contain-intrinsic-size:auto 620px}
-  #rvp-workspace .tw{contain:content;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #rvp-workspace .tw{overscroll-behavior:auto}
   #rvp-workspace .more{padding:8px 14px;text-align:center;background:#f8fafc;border-top:1px solid #e2e8f0}
   #rvp-workspace .kc{transition:none}#rvp-workspace .kc:hover{transform:none}
   #rvp-workspace td,#rvp-workspace th{transition:none}
@@ -3198,12 +3198,12 @@ function mountRVP() {
   #rvp-workspace tfoot td{background:#e2e8f0;color:#0f172a;border-top:2px solid #475569}
   #rvp-workspace .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.04)}
   #rvp-workspace .card h3{margin:0;padding:12px 18px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center}
-  #rvp-workspace .tw{overflow:auto;max-height:560px}
+  #rvp-workspace .tw{overflow-x:auto;overflow-y:hidden;max-height:none}
   #rvp-workspace table{width:100%;border-collapse:collapse;font-size:12px}
-  #rvp-workspace th{position:sticky;top:0;background:#f8fafc;padding:9px 10px;text-align:right;font-size:10.5px;text-transform:uppercase;white-space:nowrap;cursor:pointer;border-bottom:1px solid #cbd5e1}
+  #rvp-workspace th{position:sticky;top:0;background:#f8fafc;padding:9px 10px;text-align:center;font-size:10.5px;text-transform:uppercase;white-space:nowrap;cursor:pointer;border-bottom:1px solid #cbd5e1}
   #rvp-workspace th:first-child,#rvp-workspace td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:2}
   #rvp-workspace th:first-child{background:#f8fafc;z-index:3}
-  #rvp-workspace td{padding:8px 10px;text-align:right;border-bottom:1px solid #f1f5f9;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #rvp-workspace td{padding:8px 10px;text-align:center;border-bottom:1px solid #f1f5f9;font-variant-numeric:tabular-nums;white-space:nowrap}
   #rvp-workspace thead tr.r2 th{top:33px}
   #rvp-workspace tbody tr:hover td{background:#eff6ff}
   #rvp-workspace tfoot td{position:sticky;bottom:0;background:#f1f5f9;font-weight:800;border-top:2px solid #cbd5e1}
