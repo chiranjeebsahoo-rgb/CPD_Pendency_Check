@@ -92,7 +92,7 @@ table.dt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
 .dt tfoot td.nm{z-index:3}
 .dt td.l{text-align:left}
 /* Forward tables: CPD-table look (coloured group bands, light sub-header, soft chips) */
-.tw:has(.dt.fx){border:1px solid #cbd5e1;background:#fff}
+.tw:has(.dt.fx){border:1px solid #cbd5e1;background:#fff;max-height:calc(100vh - 140px)}
 .dt.fx{font-size:13.5px}
 .dt.fx th.g{border-left:1px solid rgba(255,255,255,.14);border-bottom:0;font-size:10.5px;letter-spacing:.1em;height:34px}
 .dt.fx th.g.g-hier{background:#0f172a}.dt.fx th.g.g-prom{background:#1e3a8a}.dt.fx th.g.g-exec{background:#b45309}
@@ -116,6 +116,65 @@ table.dt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gmb{background:#243457;color:#a9c0ff;border-color:#33466f}}
 .fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);padding:12px 22px;margin:-16px -22px 4px;border-bottom:1px solid var(--bd)}
 .fgrp{display:contents}
+/* Forward filter bar: CPD-style gradient card with white pill controls */
+.fbar{gap:10px 12px;background:linear-gradient(120deg,#c7d2fe 0%,#ddd6fe 40%,#bae6fd 100%);border:1px solid #a5b4fc;border-radius:16px;padding:12px 16px;margin:0 0 10px;box-shadow:0 8px 22px -14px rgba(79,70,229,.55)}
+.fbar .pill-sel,.fbar .pill-in{background:#fff;border:1px solid #e2e8f0;border-radius:14px;height:40px;min-width:120px;font-weight:700;font-size:14px;color:#0f172a;box-shadow:0 1px 3px rgba(30,60,140,.08);transition:border-color .15s,box-shadow .15s}
+.fbar .pill-sel:hover{border-color:#93c5fd}
+.fbar .pill-sel:focus,.fbar .pill-in:focus{outline:0;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.fbar .pill-sel.g{background:#ecfdf5;border-color:#6ee7b7;color:#047857}
+.fbar .pill-in{flex:1;min-width:260px;font-weight:500}
+/* compact controls + multi-select */
+.fbar{gap:8px;padding:10px 12px}
+.fbar .pill-sel,.fbar .pill-in{height:32px;min-width:0;padding:0 10px;font-size:12.5px;border-radius:10px}
+.fbar .pill-in{min-width:200px}
+.fbar .fms{position:relative}
+.fbar .fms-b{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;padding-right:22px;position:relative;text-align:left}
+.fbar .fms-b::after{content:"▾";position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:10px;color:#475569}
+.fbar .fms-b.act{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.fms-p{position:absolute;top:36px;left:0;z-index:50;width:230px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:8px;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+.fms-p[hidden]{display:none}
+.fms-p .fms-q{width:100%;box-sizing:border-box;height:30px;border:1px solid #e2e8f0;border-radius:8px;padding:0 8px;font:inherit;font-size:12.5px;margin-bottom:6px;color:#0f172a;background:#fff}
+.fms-a{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11.5px;font-weight:700}.fms-a a{color:#2563eb;cursor:pointer}
+.fms-l{max-height:220px;overflow:auto}
+.fms-l label{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:12.5px;font-weight:600;color:#0f172a;cursor:pointer;white-space:nowrap}
+.fms-l label:hover{background:#eff6ff}.fms-l input{accent-color:#2563eb;margin:0}.fms-l span{overflow:hidden;text-overflow:ellipsis}
+.fbar .bt{font-size:12.5px;padding:5px 12px}
+.fbar .btabs{padding:3px}
+.fbar .btn.pri{height:32px;border-radius:10px;padding:0 14px;font-size:12.5px}
+/* bucket toggle + export live in the filter bar */
+.fbar .btabs{background:#f1f5fd;border:1px solid #dbe3f5;border-radius:999px;padding:4px;align-self:center;box-shadow:0 1px 3px rgba(30,60,140,.08)}
+.fbar .bt b{background:#e3e9f6;color:#4b5875}
+.fbar .bt.on{background:linear-gradient(180deg,#2f6bf0,#1d4fd8);color:#fff;box-shadow:0 4px 10px rgba(29,79,216,.35)}
+.fbar .bt.on b{background:rgba(255,255,255,.28);color:#fff}
+.fbar .btn.pri{font-weight:700;box-shadow:0 6px 14px -4px rgba(29,79,216,.55)}
+/* Forward page backdrop + CPD sub-tabs */
+.content:has(#subtabs),.content:has(#subtabs) #workspace{
+ background:radial-gradient(900px 520px at 0% 0%,rgba(167,139,250,.55),transparent 65%),radial-gradient(900px 520px at 100% 0%,rgba(56,189,248,.50),transparent 65%),radial-gradient(900px 560px at 0% 100%,rgba(52,211,153,.40),transparent 65%),radial-gradient(900px 560px at 100% 100%,rgba(251,146,182,.45),transparent 65%),linear-gradient(135deg,#dbe4ff 0%,#e6dcfb 35%,#d5eefb 70%,#d9f5e8 100%)!important;background-attachment:fixed}
+.content:has(#subtabs) .panel{background:transparent;box-shadow:none;padding:0}
+.subtabs{background:rgba(255,255,255,.85);border:1px solid #e3e9fb;border-radius:18px;gap:6px;padding:6px 8px;box-shadow:none}
+.subtabs .st{padding:8px 14px;border-radius:999px;border:1px solid #dbe3ef;background:#fff;color:#475569;font-size:13.5px;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.03);transition:all .18s ease}
+.subtabs .st:hover{border-color:#93c5fd;color:#1e40af;background:#fff;transform:translateY(-1px)}
+.subtabs .st.on{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.28)}
+.ovh{margin:18px 0 8px;font-size:15px;font-weight:800;color:#1e3a8a;border-left:5px solid #3b82f6;padding-left:10px}
+/* KPI cards (same as CPD kcard) */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.kpis{grid-template-columns:1fr}}
+.kpis .kcard{background:linear-gradient(150deg,#fff 0%,#fff 38%,var(--cb) 160%);border:1px solid rgba(255,255,255,.9);border-left:5px solid var(--c);border-radius:18px;padding:16px 18px;position:relative;overflow:hidden;min-width:0;color:#0f172a;box-shadow:0 8px 22px -10px var(--c),0 2px 6px rgba(15,23,42,.05);transition:transform .18s,box-shadow .18s}
+.kpis .kcard:hover{transform:translateY(-2px);box-shadow:0 14px 30px -10px var(--c),0 4px 10px rgba(15,23,42,.06)}
+.kpis .kcard::after{content:"";position:absolute;right:-24px;top:-24px;width:88px;height:88px;border-radius:50%;background:var(--cb);pointer-events:none}
+.kcard .khd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;position:relative;z-index:1}
+.kcard .ktitle-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.kcard .kico{width:30px;height:30px;border-radius:12px;background:var(--c);color:#fff;display:grid;place-items:center;flex-shrink:0;font-size:15px;box-shadow:0 6px 14px -4px var(--c)}
+.kcard .kl{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcard .ktag{background:rgba(241,245,249,.95);color:#334155;border:1px solid #e2e8f0;border-radius:999px;padding:2.5px 8px;font-size:10px;font-weight:800;letter-spacing:.03em;white-space:nowrap;flex-shrink:0}
+.kcard .kv{font-size:clamp(22px,1.85vw,28px);font-weight:900;color:#0f172a;letter-spacing:-.02em;line-height:1.15;margin:2px 0 10px;font-variant-numeric:tabular-nums;position:relative;z-index:1}
+.kcard .kfoot{position:relative;z-index:1;background:rgba(255,255,255,.75);border:1px solid rgba(226,232,240,.9);border-radius:10px;padding:7px 10px;backdrop-filter:blur(4px)}
+.kcard .kmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;margin-bottom:5px}
+.kcard .kmeta span{color:#64748b;font-weight:600}.kcard .kmeta b{color:#0f172a;font-weight:800;font-variant-numeric:tabular-nums}
+.kcard .kpbar{width:100%;height:5px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.kcard .kpbar>i{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .35s}
+.fbar button.pill-sel{min-width:90px;cursor:pointer}.fbar button.pill-sel:hover{background:#eff6ff;color:#1d4ed8}
 .pill-sel,.pill-in{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:14px;padding:0 12px;height:36px;font:inherit;font-size:14px;min-width:90px;max-width:none;box-shadow:0 1px 3px rgba(30,60,140,.06)}
 button.pill-sel{cursor:pointer;font-weight:600}
 .pill-in{flex:1;min-width:200px}
@@ -339,6 +398,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 #cpd-workspace .mb { display:block; width:auto; height:auto; margin:0; background:transparent; border-radius:0; overflow:auto; padding:0 20px 16px; flex:1; }
 #cpd-workspace .mb .dt thead th { top:0; }
 #cpd-workspace .mmsg { padding:30px 10px; text-align:center; color:var(--mut); }
+
 </style>
 </head>
 <body>
@@ -367,7 +427,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=d1993b6c8f")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=8883321b3a")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -390,7 +450,7 @@ const DATA=JSON.parse(await new Response(
   });
   delete c.snapKeys;
 })();
-﻿/* ========================================= */
+/* ========================================= */
 /* 1. SHARED UTILS                           */
 /* ========================================= */
 const $ = id => document.getElementById(id);
@@ -399,13 +459,16 @@ const nf = n => Math.round(n).toLocaleString('en-IN');
 const p2 = n => String(n).padStart(2,'0');
 const dLbl = k => {const[y,m,d]=k.split('-');return p2(d)+'-'+p2(m)+'-'+y};
 const _n = new Date(), TODAY = _n.getFullYear()+'-'+p2(_n.getMonth()+1)+'-'+p2(_n.getDate());
-const FD = [['rm','All RM'],['am','All AM'],['partner','All Partners'],['ht','All DH / ODH / MDH'],['st','All ShipmentType']];
-const FK = ['rm','am','partner','ht','st'];
+const FD = [['st','📦 All ShipmentType'],['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH']];
+const FK = ['st','rm','am','hub','partner','ht'];
 const PAL = ['#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#dc2626','#64748b'];
 const bl = b => String(b||'').toUpperCase().replace(/_/g,' ');
 const pc = (v,all) => all?v/all*100:0;
 const fp = x => x.toFixed(1)+'%';
-const tile = (l,v,c) => `<div class="kpi ${c||''}"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+/* KPI card (CPD kcard look). c: ''|ok|am|bad|pu -> accent colour; pct (0-100) adds the footer share bar; ico = emoji */
+const KC={'':['#4f46e5','rgba(79,70,229,.10)'],ok:['#10b981','rgba(16,185,129,.11)'],am:['#f59e0b','rgba(245,158,11,.11)'],bad:['#ef4444','rgba(239,68,68,.10)'],pu:['#7c3aed','rgba(124,58,237,.10)']};
+const tile = (l,v,c,pct,ico,notag) => {const[a,b]=KC[c||'']||KC[''],has=pct!=null&&isFinite(pct),w=has?Math.max(0,Math.min(100,pct)):0,P=String(STATE.forward&&STATE.forward.BUCKET||'').toLowerCase()==='attempted';
+  return `<div class="kcard" style="--c:${a};--cb:${b}"><div class="khd"><div class="ktitle-wrap"><span class="kico">${ico||'📊'}</span><span class="kl" title="${l}">${l}</span></div>${!notag&&STATE.forward&&STATE.forward.TAB==='overview'?`<span class="ktag">${bl(STATE.forward.BUCKET)}</span>`:''}</div><div class="kv">${v}</div>${has?`<div class="kfoot"><div class="kmeta"><span>${P?'Of Pending + Attempted':'Share of Total'}</span><b>${w.toFixed(2)}%</b></div><div class="kpbar"><i style="width:${w}%"></i></div></div>`:''}</div>`};
 
 /* ========================================= */
 /* 2. FORWARD & REVERSE ENGINE (dashboard_2) */
@@ -417,8 +480,8 @@ const MODS = {
     emptyMsg:'No East_Bulk_mapped_<HH> snapshots found in source folder',
     fin(o){o.nl=o.total-(o.ndd+o.gro+o.prx);o.all=o.total+o.cp1+o.cp2+o.dp+o.i3+o.tm+o.up;return o},
     kpis(T,P){
-      const t=k=>fv(T,k,P);
-      return tile('TOTAL',nf(T.all))+(P?tile('OVERALL ATTEMPTED %',fp(T.attp),'bad'):'')+(P?'':tile('CURRENT CPD',t('total')))+tile('NL',t('nl'))+tile('11*11',t('ndd'),'ok')+tile('GTNL',t('gro'),'am')+tile('PREXO',t('prx'),'pu')+tile('CPD+1',t('cp1'),'am')+tile('CPD+2',t('cp2'),'am')+tile('DeepPain',t('dp'),'am')+tile('IPD+3',t('i3'),'bad')+tile('P0',t('p0'),'bad')+tile('TOMORROW',t('tm'),'ok')+tile('UPCOMING',t('up'),'pu');
+      const t=k=>fv(T,k,P),p=k=>P?pc(T[k],T.D?T.D[k]:0):pc(T[k],T.all);
+      return tile('TOTAL',nf(T.all),'',100,'📦')+(P?tile('OVERALL ATTEMPTED %',fp(T.attp),'bad',T.attp,'🎯'):'')+(P?'':tile('CURRENT CPD',t('total'),'',p('total'),'📅'))+tile('NL',t('nl'),'',p('nl'),'📋')+tile('11*11',t('ndd'),'ok',p('ndd'),'⚡')+tile('GTNL',t('gro'),'am',p('gro'),'🛒')+tile('PREXO',t('prx'),'pu',p('prx'),'🔁')+tile('CPD+1',t('cp1'),'am',p('cp1'),'⏭️')+tile('CPD+2',t('cp2'),'am',p('cp2'),'⏩')+tile('DeepPain',t('dp'),'am',p('dp'),'🩹')+tile('IPD+3',t('i3'),'bad',p('i3'),'⚠️')+tile('P0',t('p0'),'bad',p('p0'),'🚨')+tile('TOMORROW',t('tm'),'ok',p('tm'),'🌅')+tile('UPCOMING',t('up'),'pu',p('up'),'🗓️');
     },
     cols(B,P){
       return [
@@ -494,7 +557,8 @@ function decode(mKey){
 const st=()=>STATE[MOD]; const cfg=()=>MODS[MOD]; const snaps=()=>SNAPS[MOD];
 const ordered=()=>Object.values(snaps()).sort((a,b)=>a.ts-b.ts);
 const matchQ=r=>!st().Q||(r.hub+' '+r.am+' '+r.rm+' '+r.partner).toLowerCase().includes(st().Q);
-const filtAll=rows=>rows.filter(r=>FK.every(k=>!st().F[k]||r[k]===st().F[k])&&matchQ(r));
+const inF=(F,r)=>FK.every(k=>!(F[k]&&F[k].length)||F[k].includes(r[k]));   // F[k] = array of selected values (empty = all)
+const filtAll=rows=>rows.filter(r=>inF(st().F,r)&&matchQ(r));
 
 function agg(rows,kf,sf){
   const m=new Map(),ks=cfg().ks;
@@ -510,17 +574,31 @@ function fillSel(){
   const s=st(),sn=snaps();
   const dates=[...new Set(Object.values(sn).map(x=>x.date))].sort().reverse();
   if(!s.date||!dates.includes(s.date))s.date=dates[0];
-  $('selDate').innerHTML=dates.map(d=>`<option value="${d}"${d===s.date?' selected':''}>${d===TODAY?'Today · ':''}${d}</option>`).join('');
+  $('selDate').innerHTML=dates.map(d=>`<option value="${d}"${d===s.date?' selected':''}>📅 ${d===TODAY?'Today · ':''}${d}</option>`).join('');
   const times=Object.values(sn).filter(x=>x.date===s.date).sort((a,b)=>b.hour-a.hour);
   if(!times.find(t=>t.hour===s.hour))s.hour=times[0].hour;
-  $('selTime').innerHTML=times.map(t=>`<option value="${t.hour}"${t.hour===s.hour?' selected':''}>@ ${p2(t.hour)}:00</option>`).join('');
+  $('selTime').innerHTML=times.map(t=>`<option value="${t.hour}"${t.hour===s.hour?' selected':''}>🕒 @ ${p2(t.hour)}:00</option>`).join('');
 }
 function buildFilters(){
   const s=st(),cur=s.date+'|'+s.hour,rows=snaps()[cur].rows;
-  $('filters').innerHTML=FD.map(([k,l])=>{const v=[...new Set(rows.map(r=>r[k]))].sort();
-    return `<select class="pill-sel" data-f="${k}"><option value="">${l}</option>${v.map(x=>`<option${s.F[k]===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`}).join('')+
-    `<input id="q" class="pill-in" type="text" placeholder="Hub / AM / RM..." value="${esc(s.Q)}"><button class="pill-sel" id="clr">Reset</button>`;
-  document.querySelectorAll('[data-f]').forEach(el=>el.onchange=()=>{s.F[el.dataset.f]=el.value;renderStd()});
+  const opts={};FD.forEach(([k])=>opts[k]=[...new Set(rows.map(r=>r[k]))].sort());
+  const lab=(k,l)=>{const a=s.F[k]||[];return a.length===0?l:a.length===1?a[0]:l.replace(/^\S*\s?All /,'').replace(/^All /,'')+' ('+a.length+')'};
+  $('filters').innerHTML=FD.map(([k,l])=>`<div class="fms" data-k="${k}"><button type="button" class="pill-sel fms-b${(s.F[k]||[]).length?' act':''}">${esc(lab(k,l))}</button><div class="fms-p" hidden><input class="fms-q" placeholder="Search..."><div class="fms-a"><a data-a="all">Select all</a><a data-a="none">Clear</a></div><div class="fms-l"></div></div></div>`).join('')+
+    `<input id="q" class="pill-in" type="text" placeholder="🔍 Search Hub / AM / RM / Partner..." value="${esc(s.Q)}"><button class="pill-sel" id="clr">↺ Reset</button>`;
+  document.querySelectorAll('#filters .fms').forEach(box=>{
+    const k=box.dataset.k,l=FD.find(f=>f[0]===k)[1],b=box.querySelector('.fms-b'),p=box.querySelector('.fms-p'),q=box.querySelector('.fms-q'),L=box.querySelector('.fms-l');
+    const sync=()=>{b.textContent=lab(k,l);b.classList.toggle('act',(s.F[k]||[]).length>0)};
+    const vis=()=>{const t=q.value.trim().toLowerCase();return opts[k].filter(v=>!t||String(v).toLowerCase().includes(t))};
+    const fill=()=>{const sel=s.F[k]||[];L.innerHTML=vis().map(v=>`<label><input type="checkbox" value="${esc(v)}"${sel.includes(v)?' checked':''}><span>${esc(v)}</span></label>`).join('')||'<div class="mut" style="padding:6px 8px">No match</div>'};
+    const apply=a=>{s.F[k]=a;sync();renderStd()};
+    b.onclick=e=>{e.stopPropagation();const o=p.hidden;document.querySelectorAll('#filters .fms-p').forEach(x=>x.hidden=true);p.hidden=!o;if(o){q.value='';fill();q.focus()}};
+    p.onclick=e=>e.stopPropagation();
+    q.oninput=fill;
+    L.onchange=e=>{const v=e.target.value,a=(s.F[k]||[]).slice();const i=a.indexOf(v);if(e.target.checked){if(i<0)a.push(v)}else if(i>=0)a.splice(i,1);apply(a)};
+    box.querySelector('[data-a=all]').onclick=()=>{apply([...new Set([...(s.F[k]||[]),...vis()])]);fill()};
+    box.querySelector('[data-a=none]').onclick=()=>{apply([]);fill()};
+  });
+  if(!window._msClose){window._msClose=1;document.addEventListener('click',()=>document.querySelectorAll('#filters .fms-p').forEach(x=>x.hidden=true))}
   $('q').oninput=e=>{s.Q=e.target.value.trim().toLowerCase();renderStd()};
   $('clr').onclick=()=>{s.F={};s.Q='';buildFilters();renderStd()};
 }
@@ -566,26 +644,33 @@ function cell(o,c,mx,P){
 const GCLS=['g-prom','g-dash','g-exec','g-brch','g-clos'];
 const CHIP=[['#eff6ff','#1d4ed8'],['#f5f3ff','#6d28d9'],['#fffbeb','#b45309'],['#fff1f2','#be123c'],['#ecfdf5','#047857']];
 
-function entityTable(tab){
-  const s=st(),cur=s.date+'|'+s.hour,P=isP(),ecfg=ENT[tab];
-  const rowsB=filtAll(snaps()[cur].rows),rows=rowsB.filter(r=>r.b===s.BUCKET);
+function entityHtml(tab,allB){   // allB: bucket-less view (RM/AM/Hub/Partner tabs) -> Pending + Attempted combined
+  const s=st(),cur=s.date+'|'+s.hour,P=allB?false:isP(),ecfg=ENT[tab];
+  const rowsB=filtAll(snaps()[cur].rows),rows=allB?rowsB:rowsB.filter(r=>r.b===s.BUCKET);
   const both=new Map(agg(rowsB,ecfg.kf).map(o=>[o.k,o]));
   const list=agg(rows,ecfg.kf,ecfg.sf).filter(o=>o.all);
   list.forEach(o=>attach(o,both.get(o.k)));
   list.sort((a,b)=>{const x=s.sortK==='k'?a.k:dv(a,s.sortK,P),y=s.sortK==='k'?b.k:dv(b,s.sortK,P);return(x>y?1:x<y?-1:0)*s.sortD});
-  const COLS=cfg().cols(s.BUCKET,P);
+  const COLS=cfg().cols(allB?'':s.BUCKET,P);
   const mx={};COLS.forEach(g=>g[1].forEach(c=>mx[c[0]]=Math.max(0,...list.map(o=>dv(o,c[0],P)))));
   const T=attach(totalOf(rows),totalOf(rowsB));
-  $('kpis').innerHTML=tile(ecfg.kpi,nf(list.length))+cfg().kpis(T,P);
   const flat=COLS.flatMap((g,gi)=>g[1].map((c,j)=>[c[0],c[1],c[2],gi,j===0]));   // [key,label,type,groupIdx,isGroupStart]
   const arrow=k=>s.sortK===k?(s.sortD>0?' ▲':' ▼'):'';
   const head=`<tr><th class="g g-hier" colspan="2">HIERARCHY</th>${COLS.map((g,gi)=>`<th class="g ${GCLS[gi%GCLS.length]} gs" colspan="${g[1].length}">${g[0]}</th>`).join('')}</tr>
    <tr><th class="c">#</th><th class="c nm" data-s="k">${ecfg.l}${arrow('k')}</th>${flat.map(c=>`<th class="c${c[4]?' gs':''}" data-s="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}</tr>`;
   const body=list.map((o,i)=>`<tr><td class="rk"><i class="${i<3?'t':''}">${i+1}</i></td><td class="nm"><span class="av" style="background:hsl(${hue(o.k)},68%,48%)">${esc(ini(o.k))}</span><span class="nmw">${esc(o.k)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</span></td>${flat.map(c=>`<td${c[4]?' class="gs"':''}>${cell(o,c,mx,P)}</td>`).join('')}</tr>`).join('');
   const foot=`<tr><td></td><td class="nm">TOTAL</td>${flat.map(c=>`<td${c[4]?' class="gs"':''}>${cell(T,c,{},P)}</td>`).join('')}</tr>`;
-  $('body').innerHTML=`<div class="tw"><table class="dt fx"><thead>${head}</thead><tbody>${body||'<tr><td colspan="16" class="l mut" style="padding:24px">No '+bl(s.BUCKET)+' shipments found with these filters.</td></tr>'}</tbody><tfoot>${foot}</tfoot></table></div>`;
-  document.querySelectorAll('.dt th[data-s]').forEach(th=>th.onclick=()=>{const k=th.dataset.s;s.sortD=s.sortK===k?-s.sortD:(k==='k'?1:-1);s.sortK=k;entityTable(tab)});
-  TBL={name:tab,head:[ecfg.l,...flat.map(c=>c[1])],rows:list.map(o=>[o.k,...flat.map(c=>P&&c[0]!=='all'?fp(dv(o,c[0],P)):o[c[0]])])};
+  const html=`<div class="tw"><table class="dt fx"><thead>${head}</thead><tbody>${body||'<tr><td colspan="16" class="l mut" style="padding:24px">No '+bl(s.BUCKET)+' shipments found with these filters.</td></tr>'}</tbody><tfoot>${foot}</tfoot></table></div>`;
+  return{html,list,T,P,tbl:{name:tab,head:[ecfg.l,...flat.map(c=>c[1])],rows:list.map(o=>[o.k,...flat.map(c=>P&&c[0]!=='all'?fp(dv(o,c[0],P)):o[c[0]])])}};
+}
+function wireSort(){
+  const s=st();
+  document.querySelectorAll('.dt th[data-s]').forEach(th=>th.onclick=()=>{const k=th.dataset.s;s.sortD=s.sortK===k?-s.sortD:(k==='k'?1:-1);s.sortK=k;renderStd()});
+}
+function entityTable(tab){
+  const e=entityHtml(tab);
+  $('kpis').innerHTML=tile(ENT[tab].kpi,nf(e.list.length),'',null,'🏢')+cfg().kpis(e.T,e.P);
+  $('body').innerHTML=e.html;wireSort();TBL=e.tbl;
 }
 
 const hourRows=()=>ordered().filter(x=>x.date===st().date).map(x=>{const rb=filtAll(x.rows);return{s:x,t:attach(totalOf(rb.filter(r=>r.b===st().BUCKET)),totalOf(rb))}});
@@ -603,12 +688,14 @@ function hourlyChart(el){
 function overview(){
   const s=st(),cur=s.date+'|'+s.hour,P=isP(),c=cfg();
   const rowsB=filtAll(snaps()[cur].rows),rows=rowsB.filter(r=>r.b===s.BUCKET),T=attach(totalOf(rows),totalOf(rowsB)),D=T.D;
-  $('kpis').innerHTML=tile('HUBS',nf(T.hubs))+c.kpis(T,P);
+  $('kpis').innerHTML=tile('HUBS',nf(T.hubs),'',null,'🏭',true)+c.kpis(T,P);
+  const tabs=['rm','am','hub','partner'].map(t=>`<h3 class="ovh">${LBL[t]}</h3>${entityHtml(t).html}`).join('');   // all entity tables live in Overview too
   $('body').innerHTML=`<div class="grid"><div class="card"><h3>${c.mixTitle(s.BUCKET,P)}</h3><div id="o1"></div></div><div class="card"><h3>Top RM · ${bl(s.BUCKET)} (overall)</h3><div id="o2"></div></div>
    <div class="card"><h3>Top partner · ${bl(s.BUCKET)} (overall)</h3><div id="o3"></div></div><div class="card"><h3>Top hubs · ${bl(s.BUCKET)} (overall)</h3><div id="o4"></div></div>
    ${c.eobKeys?`<div class="card"><h3>${c.eobTitle} ${bl(s.BUCKET)}${P?' · %':''}</h3><div id="o6"></div></div>`:''}
    ${c.futKeys?`<div class="card"><h3>${c.futTitle} ${bl(s.BUCKET)}${P?' · %':''}</h3><div id="o7"></div></div>`:''}
-   <div class="card"><h3>Hourly trend · ${dLbl(s.date)}</h3><div id="o5"></div></div></div>`;
+   <div class="card"><h3>Hourly trend · ${dLbl(s.date)}</h3><div id="o5"></div></div></div>${tabs}`;
+  wireSort();
   const pv=k=>P?pc(T[k],D[k]):T[k],pf=P?fp:null;
   const mix=c.mixKeys.map(([n,k])=>[n,pv(k)]);
   if(P)bars('o1',mix,fp);else donut('o1',mix);
@@ -636,7 +723,7 @@ function hourly(){
 
 function buildBTabs(){
   const s=st(),cur=s.date+'|'+s.hour,D=getData(MOD);
-  const base=snaps()[cur].rows.filter(r=>FK.every(k=>!s.F[k]||r[k]===s.F[k])&&matchQ(r)),m={};
+  const base=snaps()[cur].rows.filter(r=>inF(s.F,r)&&matchQ(r)),m={};
   base.forEach(r=>{const o=cfg().fin({...r});m[r.b]=(m[r.b]||0)+o.all});
   $('btabs').innerHTML=(D.buckets||[]).map(b=>`<button class="bt${b===s.BUCKET?' on':''}" data-b="${esc(b)}">${esc(bl(b))} <b>${nf(m[b]||0)}</b></button>`).join('');
   document.querySelectorAll('.bt').forEach(x=>x.onclick=()=>{s.BUCKET=x.dataset.b;renderStd()});
@@ -646,7 +733,7 @@ const LBL={overview:'Overview',rm:'RM wise',am:'AM wise',hub:'Hub wise',partner:
 function renderStd(){
   const s=st(),cur=s.date+'|'+s.hour,snap=snaps()[cur];
   $('snapInfo').textContent=Object.keys(snaps()).length+' snapshots · built '+DATA.built;
-  $('tline').textContent=`${LBL[s.TAB]} · ${[...Object.values(s.F).filter(Boolean),s.Q].filter(Boolean).join(' / ')||'All'} · ${dLbl(snap.date)} @ ${p2(snap.hour)}:00${isP()?' · Attempted % = Attempted ÷ (Pending + Attempted)':''}`;
+  $('tline').textContent=`${LBL[s.TAB]} · ${[...Object.values(s.F).flat().filter(Boolean),s.Q].filter(Boolean).join(' / ')||'All'} · ${dLbl(snap.date)} @ ${p2(snap.hour)}:00${isP()?' · Attempted % = Attempted ÷ (Pending + Attempted)':''}`;
   document.querySelectorAll('.st').forEach(b=>b.classList.toggle('on',b.dataset.s===s.TAB));
   buildBTabs();
   if(ENT[s.TAB])entityTable(s.TAB);else if(s.TAB==='overview')overview();else hourly();
@@ -663,6 +750,8 @@ function mountStandard(mKey){
       <select id="selDate" class="pill-sel g"></select>
       <select id="selTime" class="pill-sel"></select>
       <span id="filters" class="fgrp"></span>
+      <div class="btabs" id="btabs"></div>
+      <button class="btn pri" id="exp">⬇ Export CSV</button>
     </div>
     <div class="info" id="snapInfo"></div>
     <div class="subtabs" id="subtabs">
@@ -674,7 +763,7 @@ function mountStandard(mKey){
       <button class="st" data-s="hourly">⏱️ Hourly Trail</button>
     </div>
     <h2 class="tline" id="tline"></h2>
-    <div class="panel"><div class="krow"><div class="kpis" id="kpis"></div><div class="btabs" id="btabs"></div><button class="btn pri" id="exp">⬇ Export CSV</button></div>
+    <div class="panel"><div class="krow"><div class="kpis" id="kpis"></div></div>
     <div id="body"></div></div>`;
   $('selDate').onchange=e=>{s.date=e.target.value;s.hour=null;fillSel();buildFilters();renderStd()};
   $('selTime').onchange=e=>{s.hour=+e.target.value;fillSel();buildFilters();renderStd()};
