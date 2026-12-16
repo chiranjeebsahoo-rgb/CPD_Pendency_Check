@@ -91,6 +91,24 @@ table.dt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
 .okc{color:var(--ok);font-weight:700}.dt tfoot td{font-weight:700;border-top:2px solid var(--bd);position:sticky;bottom:0;background:var(--tile);z-index:2}
 .dt tfoot td.nm{z-index:3}
 .dt td.l{text-align:left}
+/* Forward tables: CPD-table look (coloured group bands, light sub-header, soft chips) */
+.tw:has(.dt.fx){border:1px solid #cbd5e1;background:#fff}
+.dt.fx{font-size:13.5px}
+.dt.fx th.g{border-left:1px solid rgba(255,255,255,.14);border-bottom:0;font-size:10.5px;letter-spacing:.1em;height:34px}
+.dt.fx th.g.g-hier{background:#0f172a}.dt.fx th.g.g-prom{background:#1e3a8a}.dt.fx th.g.g-exec{background:#b45309}
+.dt.fx th.g.g-clos{background:#065f46}.dt.fx th.g.g-dash{background:#4c1d95}.dt.fx th.g.g-brch{background:#9f1239}
+.dt.fx th.c{background:#fff;color:#334155;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-left:0;border-bottom:1px solid #cbd5e1;height:44px}
+.dt.fx th.c.nm{border-right:0}
+.dt.fx td{border-left:0;border-bottom:1px solid #f1f5f9;color:#0f172a}
+.dt.fx tbody tr{background:#fff}.dt.fx tbody tr:nth-child(even){background:#fcfdff}.dt.fx tbody tr:hover{background:#eff6ff}
+.dt.fx td.nm{border-right:0;box-shadow:1px 0 0 #e2e8f0}
+.dt.fx td.rk{color:#64748b}
+.dt.fx .rk i{background:transparent;color:#64748b;font-weight:600}.dt.fx .rk i.t{background:transparent;color:#0f172a;font-weight:800}
+.dt.fx .av{border-radius:8px;width:32px;height:32px;box-shadow:none;font-weight:800;font-size:11px}
+.dt.fx .bkt-chip{display:inline-block;min-width:64px;text-align:center;padding:4px 10px;border-radius:8px;font-weight:700;font-variant-numeric:tabular-nums}
+.dt.fx th.gs,.dt.fx td.gs{border-left:2px solid #3b82f6}
+.dt.fx tfoot td{background:#f1f5f9;border-top:2px solid #cbd5e1;color:#0f172a;font-weight:800}
+.dt.fx tfoot td.gs{border-left:2px solid #3b82f6}
 .empty{text-align:center;padding:60px 20px;color:var(--mut)}.empty h2{color:var(--tx)}
 .dn{color:var(--ok)}.up{color:var(--bad)}
 .gmb{background:linear-gradient(180deg,#e3edff,#d6e5ff);color:#1e3a8a;border:1px solid #b3c9f5;border-radius:999px;padding:5px 14px;font-weight:700;font-size:13px}
@@ -349,7 +367,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=c256c2ff40")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=b8d63b91c3")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -541,9 +559,12 @@ function cell(o,c,mx,P){
   const k=c[0],v=dv(o,k,P),t=c[2];
   if(t==='bold')return `<b>${fv(o,k,P)}</b>`;
   if(t==='bar')return `<b>${nf(v)}</b><span class="mb"><i style="width:${mx[k]?v/mx[k]*100:0}%"></i></span>`;
-  if(t[0]==='h')return `<span class="pl" style="${heat(v,mx[k],+t.slice(1))}">${fv(o,k,P)}</span>`;
+  if(t[0]==='h'){const q=CHIP[c[3]]||CHIP[1];return `<span class="bkt-chip" style="background:${q[0]};color:${q[1]}">${fv(o,k,P)}</span>`}
   return fv(o,k,P);
 }
+/* header-group classes + soft chip colours (bg,fg) per Forward column group, same palette as the CPD table */
+const GCLS=['g-prom','g-dash','g-exec','g-brch','g-clos'];
+const CHIP=[['#eff6ff','#1d4ed8'],['#f5f3ff','#6d28d9'],['#fffbeb','#b45309'],['#fff1f2','#be123c'],['#ecfdf5','#047857']];
 
 function entityTable(tab){
   const s=st(),cur=s.date+'|'+s.hour,P=isP(),ecfg=ENT[tab];
@@ -556,13 +577,13 @@ function entityTable(tab){
   const mx={};COLS.forEach(g=>g[1].forEach(c=>mx[c[0]]=Math.max(0,...list.map(o=>dv(o,c[0],P)))));
   const T=attach(totalOf(rows),totalOf(rowsB));
   $('kpis').innerHTML=tile(ecfg.kpi,nf(list.length))+cfg().kpis(T,P);
-  const flat=COLS.flatMap(g=>g[1]);
+  const flat=COLS.flatMap((g,gi)=>g[1].map((c,j)=>[c[0],c[1],c[2],gi,j===0]));   // [key,label,type,groupIdx,isGroupStart]
   const arrow=k=>s.sortK===k?(s.sortD>0?' ▲':' ▼'):'';
-  const head=`<tr><th class="g" colspan="2"></th>${COLS.map(g=>`<th class="g" colspan="${g[1].length}">${g[0]}</th>`).join('')}</tr>
-   <tr><th class="c">#</th><th class="c nm" data-s="k">${ecfg.l}${arrow('k')}</th>${flat.map(c=>`<th class="c" data-s="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}</tr>`;
-  const body=list.map((o,i)=>`<tr><td class="rk"><i class="${i<3?'t':''}">${i+1}</i></td><td class="nm"><span class="av" style="background:hsl(${hue(o.k)},68%,48%)">${esc(ini(o.k))}</span><span class="nmw">${esc(o.k)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</span></td>${flat.map(c=>`<td>${cell(o,c,mx,P)}</td>`).join('')}</tr>`).join('');
-  const foot=`<tr><td></td><td class="nm">TOTAL</td>${flat.map(c=>`<td>${cell(T,c,{},P)}</td>`).join('')}</tr>`;
-  $('body').innerHTML=`<div class="tw"><table class="dt"><thead>${head}</thead><tbody>${body||'<tr><td colspan="16" class="l mut" style="padding:24px">No '+bl(s.BUCKET)+' shipments found with these filters.</td></tr>'}</tbody><tfoot>${foot}</tfoot></table></div>`;
+  const head=`<tr><th class="g g-hier" colspan="2">HIERARCHY</th>${COLS.map((g,gi)=>`<th class="g ${GCLS[gi%GCLS.length]} gs" colspan="${g[1].length}">${g[0]}</th>`).join('')}</tr>
+   <tr><th class="c">#</th><th class="c nm" data-s="k">${ecfg.l}${arrow('k')}</th>${flat.map(c=>`<th class="c${c[4]?' gs':''}" data-s="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}</tr>`;
+  const body=list.map((o,i)=>`<tr><td class="rk"><i class="${i<3?'t':''}">${i+1}</i></td><td class="nm"><span class="av" style="background:hsl(${hue(o.k)},68%,48%)">${esc(ini(o.k))}</span><span class="nmw">${esc(o.k)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</span></td>${flat.map(c=>`<td${c[4]?' class="gs"':''}>${cell(o,c,mx,P)}</td>`).join('')}</tr>`).join('');
+  const foot=`<tr><td></td><td class="nm">TOTAL</td>${flat.map(c=>`<td${c[4]?' class="gs"':''}>${cell(T,c,{},P)}</td>`).join('')}</tr>`;
+  $('body').innerHTML=`<div class="tw"><table class="dt fx"><thead>${head}</thead><tbody>${body||'<tr><td colspan="16" class="l mut" style="padding:24px">No '+bl(s.BUCKET)+' shipments found with these filters.</td></tr>'}</tbody><tfoot>${foot}</tfoot></table></div>`;
   document.querySelectorAll('.dt th[data-s]').forEach(th=>th.onclick=()=>{const k=th.dataset.s;s.sortD=s.sortK===k?-s.sortD:(k==='k'?1:-1);s.sortK=k;entityTable(tab)});
   TBL={name:tab,head:[ecfg.l,...flat.map(c=>c[1])],rows:list.map(o=>[o.k,...flat.map(c=>P&&c[0]!=='all'?fp(dv(o,c[0],P)):o[c[0]])])};
 }
