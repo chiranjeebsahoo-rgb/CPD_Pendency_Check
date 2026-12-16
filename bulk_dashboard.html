@@ -155,6 +155,7 @@ table.dt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
 .subtabs .st{padding:8px 14px;border-radius:999px;border:1px solid #dbe3ef;background:#fff;color:#475569;font-size:13.5px;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.03);transition:all .18s ease}
 .subtabs .st:hover{border-color:#93c5fd;color:#1e40af;background:#fff;transform:translateY(-1px)}
 .subtabs .st.on{background:linear-gradient(135deg,#1e3a8a,#2563eb);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.28)}
+.krow:has(.kpis:empty){display:none}
 .ovh{margin:18px 0 8px;font-size:15px;font-weight:800;color:#1e3a8a;border-left:5px solid #3b82f6;padding-left:10px}
 /* KPI cards (same as CPD kcard) */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -427,7 +428,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=f0a0785d35")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=e2873ee3c8")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -669,7 +670,7 @@ function wireSort(){
 }
 function entityTable(tab){
   const e=entityHtml(tab);
-  $('kpis').innerHTML=tile(ENT[tab].kpi,nf(e.list.length),'',null,'🏢')+cfg().kpis(e.T,e.P);
+  $('kpis').innerHTML='';   // KPI cards only on Overview
   $('body').innerHTML=e.html;wireSort();TBL=e.tbl;
 }
 
@@ -688,7 +689,7 @@ function hourlyChart(el){
 function overview(){
   const s=st(),cur=s.date+'|'+s.hour,P=isP(),c=cfg();
   const rowsB=filtAll(snaps()[cur].rows),rows=rowsB.filter(r=>r.b===s.BUCKET),T=attach(totalOf(rows),totalOf(rowsB)),D=T.D;
-  $('kpis').innerHTML=tile('HUBS',nf(T.hubs),'',null,'🏭',true)+c.kpis(T,P);
+  $('kpis').innerHTML=c.kpis(T,P);
   const tabs=['rm','am','hub','partner'].map(t=>`<h3 class="ovh">${LBL[t]}</h3>${entityHtml(t).html}`).join('');   // all entity tables live in Overview too
   $('body').innerHTML=`<div class="grid"><div class="card"><h3>${c.mixTitle(s.BUCKET,P)}</h3><div id="o1"></div></div><div class="card"><h3>Top RM · ${bl(s.BUCKET)} (overall)</h3><div id="o2"></div></div>
    <div class="card"><h3>Top partner · ${bl(s.BUCKET)} (overall)</h3><div id="o3"></div></div><div class="card"><h3>Top hubs · ${bl(s.BUCKET)} (overall)</h3><div id="o4"></div></div>
@@ -709,7 +710,7 @@ function overview(){
 
 function hourly(){
   const h=hourRows(),P=isP(),c=cfg(),T=h.length?h[h.length-1].t:attach(totalOf([]),totalOf([]));
-  $('kpis').innerHTML=tile('SNAPSHOTS',h.length)+c.kpis(T,P);
+  $('kpis').innerHTML='';   // KPI cards only on Overview
   const dl=(a,b)=>{const x=b-a;return `<span class="${x>0?'up':x<0?'dn':''}">${x>0?'▲':x<0?'▼':'•'} ${nf(Math.abs(x))}</span>`};
   const hv=(r,k)=>P?fp(pc(r.t[k],r.t.D[k])):nf(r.t[k]),hx=(r,k)=>P?fp(pc(r.t[k],r.t.D[k])):r.t[k];
   const cols=[['TIME',r=>p2(r.s.hour)+':00',r=>p2(r.s.hour)+':00'],['TOTAL',r=>`<b>${nf(r.t.all)}</b>`,r=>r.t.all],
