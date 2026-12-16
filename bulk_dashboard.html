@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=fb9f8d9515")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=c256c2ff40")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -381,8 +381,8 @@ const nf = n => Math.round(n).toLocaleString('en-IN');
 const p2 = n => String(n).padStart(2,'0');
 const dLbl = k => {const[y,m,d]=k.split('-');return p2(d)+'-'+p2(m)+'-'+y};
 const _n = new Date(), TODAY = _n.getFullYear()+'-'+p2(_n.getMonth()+1)+'-'+p2(_n.getDate());
-const FD = [['rm','All RM'],['am','All AM'],['partner','All Partners'],['ht','All DH / ODH / MDH']];
-const FK = ['rm','am','partner','ht'];
+const FD = [['rm','All RM'],['am','All AM'],['partner','All Partners'],['ht','All DH / ODH / MDH'],['st','All ShipmentType']];
+const FK = ['rm','am','partner','ht','st'];
 const PAL = ['#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#dc2626','#64748b'];
 const bl = b => String(b||'').toUpperCase().replace(/_/g,' ');
 const pc = (v,all) => all?v/all*100:0;
@@ -460,7 +460,7 @@ function decode(mKey){
   if(!D||!D.snaps||!D.snaps.length)return out;
   const meta=i=>{const m=D.hubmap[i]||[];return{rm:D.rms[m[0]]||'NA',am:D.ams[m[1]]||'NA',partner:D.partners[m[2]]||'NA',gm:D.gms[m[3]]||'NA',ht:D.hts[m[4]]||'NA'}};
   for(const s of D.snaps){
-    const rows=s.r.map(a=>{const h=a[0];if(!mm[h])mm[h]=meta(h);const o={hub:D.hubs[h],b:D.buckets[a[1]],...mm[h]};c.ks.forEach((k,i)=>o[k]=a[i+2]);return o});
+    const rows=s.r.map(a=>{const h=a[0];if(!mm[h])mm[h]=meta(h);const o={hub:D.hubs[h],b:D.buckets[a[1]],...mm[h],st:a[c.ks.length+2]||'NA'};c.ks.forEach((k,i)=>o[k]=a[i+2]);return o});
     out[s.d+'|'+s.h]={key:s.d+'|'+s.h,date:s.d,hour:s.h,ts:Date.UTC(+s.d.slice(0,4),+s.d.slice(5,7)-1,+s.d.slice(8,10),s.h),rows};
   }
   return out;
@@ -480,8 +480,8 @@ const filtAll=rows=>rows.filter(r=>FK.every(k=>!st().F[k]||r[k]===st().F[k])&&ma
 
 function agg(rows,kf,sf){
   const m=new Map(),ks=cfg().ks;
-  for(const r of rows){const k=kf(r);let o=m.get(k);if(!o){o={k,hubs:0,sub:sf?sf(r):''};ks.forEach(x=>o[x]=0);m.set(k,o)}ks.forEach(x=>o[x]+=r[x]);o.hubs++}
-  return [...m.values()].map(o=>cfg().fin(o));
+  for(const r of rows){const k=kf(r);let o=m.get(k);if(!o){o={k,hubs:0,hs:new Set(),sub:sf?sf(r):''};ks.forEach(x=>o[x]=0);m.set(k,o)}ks.forEach(x=>o[x]+=r[x]);o.hs.add(r.hub)}  // hub count distinct (rows are hub x bucket x shipment type)
+  return [...m.values()].map(o=>{o.hubs=o.hs.size;return cfg().fin(o)});
 }
 function totalOf(rows){
   if(rows.length)return agg(rows,()=>'All')[0];
