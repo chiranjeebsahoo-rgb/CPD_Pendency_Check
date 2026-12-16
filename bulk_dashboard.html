@@ -349,7 +349,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=94657e0692")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=fb9f8d9515")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -3099,9 +3099,9 @@ function mountCPD() {
 /* ========================================= */
 /* 3b. RVP INTRADAY SUMMARY (Reverse)        */
 /* ========================================= */
-const RVP_LBL = {total:'Total',dsp:'Day Start Pendency',dsp0:'D0',dsp1:'D1',dsp2:'D2',dsp48:'>48Hrs',th0:'D0',th1:'D1',th2:'D2',th48:'>48Hrs',na:'No Attempt',na_cd:'No Attempt_CD',att:'Attempted',att_cd:'Attempted_CD',byod:'BYOD Fail',oth:'Other',pkd:'Picked',canc:'Cancelled',new:'New',clr:'Cleared'};
-const RVP_COL = {total:'#2563eb',dsp:'#0f766e',dsp0:'#0f766e',dsp1:'#0f766e',dsp2:'#0f766e',dsp48:'#0f766e',th0:'#b45309',th1:'#b45309',th2:'#b45309',th48:'#b45309',na:'#dc2626',na_cd:'#b91c1c',att:'#7c3aed',att_cd:'#6d28d9',byod:'#64748b',oth:'#94a3b8',pkd:'#16a34a',canc:'#475569',new:'#ea580c',clr:'#059669'};
-const RVP_KPI = ['dsp','na','na_cd','att','att_cd','byod','pkd','canc'];
+const RVP_LBL = {total:'Total',dsp:'Day Start Pendency',dsp0:'D0',dsp1:'D1',dsp2:'D2',dsp48:'>48Hrs',th0:'D0',th1:'D1',th2:'D2',th48:'>48Hrs',na:'No Attempt',na_cd:'No Attempt_CD',att:'Attempted',att_cd:'Attempted_CD',hl:'HeavyLoad',byod:'BYOD Fail',oth:'Other',pkd:'Picked',canc:'Cancelled',new:'New',clr:'Cleared'};
+const RVP_COL = {total:'#2563eb',dsp:'#0f766e',dsp0:'#0f766e',dsp1:'#0f766e',dsp2:'#0f766e',dsp48:'#0f766e',th0:'#b45309',th1:'#b45309',th2:'#b45309',th48:'#b45309',na:'#dc2626',na_cd:'#b91c1c',att:'#7c3aed',att_cd:'#6d28d9',hl:'#d97706',byod:'#64748b',oth:'#94a3b8',pkd:'#16a34a',canc:'#475569',new:'#ea580c',clr:'#059669'};
+const RVP_KPI = ['dsp','na','na_cd','att','att_cd','hl','byod','pkd','canc'];
 const RVP_TABS = [['overview','📊 Overview'],['gm','👔 GM'],['rm','🧑‍💼 RM'],['am','👥 AM'],['hub','🏭 Hub'],['partner','🚚 Partner'],['agent','🧍 AgentName'],['pin','📍 CustomerPinCode'],['city','🏙️ City'],['hourly','⏱ Hourly Trail'],['daily','📅 Day-wise Trail']];
 const RVP_DIM = {gm:['GM',r=>r.gm],rm:['RM',r=>r.rm],am:['AM',r=>r.am],hub:['Hub',r=>r.hub],partner:['Partner',r=>r.partner],agent:['AgentName',r=>r.agent],pin:['CustomerPinCode',r=>r.pin],city:['City',r=>r.city]};
 const RVP_FILT = [['gm','All GM'],['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH'],['agent','All AgentName'],['pin','All CustomerPinCode'],['city','All City']];
@@ -3442,7 +3442,7 @@ function mountRVP() {
 
   function overview(rows) {
     const t = sumRows(rows), g = k => t[MI[k]];
-    const IC = {dsp: '🕒', na: '⏳', na_cd: '📞', att: '🙋', att_cd: '📲', byod: '📵', pkd: '✅', canc: '❌'};
+    const IC = {dsp: '🕒', na: '⏳', na_cd: '📞', att: '🙋', att_cd: '📲', hl: '🚚', byod: '📵', pkd: '✅', canc: '❌'};
     const hexA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
     const nHubs = new Set(rows.map(r => r.hub)).size, firstT = slotsOf(S.date)[0].t;
     const kp = RVP_KPI.map(k => {
@@ -3452,7 +3452,7 @@ function mountRVP() {
       return `<div class="kc" style="--c:${c};--cb:${hexA(c, .12)};--cs:${hexA(c, .16)}"><div class="hd"><div class="tt"><div class="ico">${IC[k]}</div><div class="l">${RVP_LBL[k]}</div></div><span class="tag">${tag}</span></div>` +
         `<div class="v">${rvpN(g(k))}</div><div class="ft"><div class="fm"><span>${ftL}</span><b>${ftV}</b></div><div class="pb"><i style="width:${Math.min(100, share)}%"></i></div></div></div>`;
     }).join('');
-    const bk = ['na','na_cd','att','att_cd','byod','oth','pkd','canc'], tt = bk.reduce((a, k) => a + g(k), 0) || 1;
+    const bk = ['na','na_cd','att','att_cd','hl','byod','oth','pkd','canc'], tt = bk.reduce((a, k) => a + g(k), 0) || 1;
     const bar2 = `<div class="card"><h3>Final bucket mix</h3><div class="bar2">${bk.map(k => `<div style="width:${100 * g(k) / tt}%;background:${RVP_COL[k]}" title="${RVP_LBL[k]} ${rvpN(g(k))}"></div>`).join('')}</div>
       <div class="leg">${bk.map(k => `<span><i style="background:${RVP_COL[k]}"></i>${RVP_LBL[k]} <b>${rvpN(g(k))}</b> (${pct(g(k), tt)})</span>`).join('')}</div></div>`;
     // Overview = KPIs + bucket mix + every dimension table (same layout as the RM table)
