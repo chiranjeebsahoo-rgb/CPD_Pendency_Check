@@ -96,6 +96,7 @@ table.dt{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
 .dt.fx{font-size:13.5px}
 .dt.fx th.g{border-left:1px solid rgba(255,255,255,.14);border-bottom:0;font-size:10.5px;letter-spacing:.1em;height:34px}
 .dt.fx th.g.g-hier{background:#0f172a}.dt.fx th.g.g-prom{background:#1e3a8a}.dt.fx th.g.g-exec{background:#b45309}
+.dt.fx th.g.g-tl{background:#0e7490}
 .dt.fx th.g.g-clos{background:#065f46}.dt.fx th.g.g-dash{background:#4c1d95}.dt.fx th.g.g-brch{background:#9f1239}
 .dt.fx th.c{background:#fff;color:#334155;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-left:0;border-bottom:1px solid #cbd5e1;height:44px}
 .dt.fx th.c.nm{border-right:0}
@@ -428,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=e2873ee3c8")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=7e59040d8c")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -583,7 +584,7 @@ function fillSel(){
 function buildFilters(){
   const s=st(),cur=s.date+'|'+s.hour,rows=snaps()[cur].rows;
   const opts={};FD.forEach(([k])=>opts[k]=[...new Set(rows.map(r=>r[k]))].sort());
-  const lab=(k,l)=>{const a=s.F[k]||[];return a.length===0?l:a.length===1?a[0]:l.replace(/^\S*\s?All /,'').replace(/^All /,'')+' ('+a.length+')'};
+  const lab=(k,l)=>{const a=s.F[k]||[];return a.length===0?l:a.length===1?a[0]:l.replace(/^S*s?All /,'').replace(/^All /,'')+' ('+a.length+')'};
   $('filters').innerHTML=FD.map(([k,l])=>`<div class="fms" data-k="${k}"><button type="button" class="pill-sel fms-b${(s.F[k]||[]).length?' act':''}">${esc(lab(k,l))}</button><div class="fms-p" hidden><input class="fms-q" placeholder="Search..."><div class="fms-a"><a data-a="all">Select all</a><a data-a="none">Clear</a></div><div class="fms-l"></div></div></div>`).join('')+
     `<input id="q" class="pill-in" type="text" placeholder="🔍 Search Hub / AM / RM / Partner..." value="${esc(s.Q)}"><button class="pill-sel" id="clr">↺ Reset</button>`;
   document.querySelectorAll('#filters .fms').forEach(box=>{
@@ -605,7 +606,7 @@ function buildFilters(){
 }
 
 const hue=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return h};
-const ini=n=>{const w=String(n).replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/\s+/);return((w[0]||'?')[0]+(w.length>1?w[1][0]:(w[0]||'')[1]||'')).toUpperCase()};
+const ini=n=>{const w=String(n).replace(/[^A-Za-z0-9 ]/g,' ').trim().split(/s+/);return((w[0]||'?')[0]+(w.length>1?w[1][0]:(w[0]||'')[1]||'')).toUpperCase()};
 const heat=(v,mx,h)=>{const a=mx?Math.min(1,v/mx):0,al=.22+.7*a;return `background:linear-gradient(180deg,hsla(${h},72%,56%,${al}),hsla(${h},72%,44%,${al}));color:${al>.5?'#fff':'hsl('+h+',70%,28%)'}`};
 function bars(el,data,fmt){fmt=fmt||nf;
   const mx=Math.max(1,...data.map(d=>d[1]));
@@ -627,9 +628,17 @@ function lines(el,labels,series,fmt){fmt=fmt||nf;
 }
 
 const isP=()=>String(st().BUCKET||'').toLowerCase()==='attempted';
-const dv=(o,k,P)=>k==='attp'?o.attp:(P&&k!=='all'?pc(o[k],o.D?o.D[k]:0):o[k]);
-const fv=(o,k,P)=>(k==='attp'||(P&&k!=='all'))?fp(dv(o,k,P)):nf(o[k]);
+const dk=k=>k.slice(0,2)==='d_';   // Day Start IPD columns: always absolute counts
+const dv=(o,k,P)=>k==='attp'?o.attp:(P&&k!=='all'&&!dk(k)?pc(o[k],o.D?o.D[k]:0):o[k]);
+const fv=(o,k,P)=>(k==='attp'||(P&&k!=='all'&&!dk(k)))?fp(dv(o,k,P)):nf(o[k]);
 const attach=(t,tb)=>{t.D=tb;t.attp=pc(t.all,tb.all);return t};
+
+/* Day Start IPD: EOB buckets frozen at the first build of the day (DATA.forward.dsipd <- Forward Report<date>Day_Start_IPD.csv).
+   Shown as a column group before "EOB PENDING" in the entity tables; follows the filters, not the bucket toggle. */
+const DSK=['cp1','cp2','dp','i3'];
+const dsRows=()=>(getData('forward').dsipd||{rows:[]}).rows.map(a=>({hub:a[0],rm:a[1],am:a[2],partner:a[3],gm:a[4],ht:a[5],st:a[6],cp1:a[7],cp2:a[8],dp:a[9],i3:a[10]}));
+const DSCOLS=['DAY START IPD',[['d_cp1','CPD+1','h45'],['d_cp2','CPD+2','h35'],['d_dp','DeepPain','h25'],['d_i3','IPD+3','h5']]];
+function dsSum(rows,kf){const m=new Map();for(const r of rows){const k=kf(r);let o=m.get(k);if(!o){o={d_cp1:0,d_cp2:0,d_dp:0,d_i3:0};m.set(k,o)}DSK.forEach(x=>o['d_'+x]+=r[x])}return m}
 
 const ENT={rm:{l:'REGIONAL MANAGER',kf:r=>r.rm,kpi:'RMS'},am:{l:'AREA MANAGER',kf:r=>r.am,sf:r=>'RM '+r.rm,kpi:'AMS'},
  hub:{l:'HUB',kf:r=>r.hub,sf:r=>'AM '+r.am+' · RM '+r.rm,kpi:'HUBS'},partner:{l:'PARTNER',kf:r=>r.partner,kpi:'PARTNERS'}};
@@ -642,27 +651,30 @@ function cell(o,c,mx,P){
   return fv(o,k,P);
 }
 /* header-group classes + soft chip colours (bg,fg) per Forward column group, same palette as the CPD table */
-const GCLS=['g-prom','g-dash','g-exec','g-brch','g-clos'];
-const CHIP=[['#eff6ff','#1d4ed8'],['#f5f3ff','#6d28d9'],['#fffbeb','#b45309'],['#fff1f2','#be123c'],['#ecfdf5','#047857']];
+const GCLS=['g-prom','g-dash','g-brch','g-exec','g-clos','g-tl'];
+const CHIP=[['#eff6ff','#1d4ed8'],['#f5f3ff','#6d28d9'],['#fff1f2','#be123c'],['#fffbeb','#b45309'],['#ecfdf5','#047857'],['#ecfeff','#0e7490']];
+const GI=t=>Math.max(0,['OVERALL','CURRENT','DAY START','EOB','P0','FUTURE'].findIndex(p=>t.startsWith(p)));   // colour slot by group title
 
 function entityHtml(tab,allB){   // allB: bucket-less view (RM/AM/Hub/Partner tabs) -> Pending + Attempted combined
   const s=st(),cur=s.date+'|'+s.hour,P=allB?false:isP(),ecfg=ENT[tab];
   const rowsB=filtAll(snaps()[cur].rows),rows=allB?rowsB:rowsB.filter(r=>r.b===s.BUCKET);
   const both=new Map(agg(rowsB,ecfg.kf).map(o=>[o.k,o]));
   const list=agg(rows,ecfg.kf,ecfg.sf).filter(o=>o.all);
-  list.forEach(o=>attach(o,both.get(o.k)));
+  const dsr=dsRows().filter(r=>inF(s.F,r)&&matchQ(r)),dsm=dsSum(dsr,ecfg.kf),hasDS=dsr.length>0,z0={d_cp1:0,d_cp2:0,d_dp:0,d_i3:0};
+  list.forEach(o=>{attach(o,both.get(o.k));Object.assign(o,dsm.get(o.k)||z0)});
   list.sort((a,b)=>{const x=s.sortK==='k'?a.k:dv(a,s.sortK,P),y=s.sortK==='k'?b.k:dv(b,s.sortK,P);return(x>y?1:x<y?-1:0)*s.sortD});
-  const COLS=cfg().cols(allB?'':s.BUCKET,P);
+  const COLS=cfg().cols(allB?'':s.BUCKET,P).slice();
+  if(hasDS)COLS.splice(Math.max(0,COLS.findIndex(g=>g[0].startsWith('EOB'))),0,DSCOLS);   // Day Start IPD sits just before EOB PENDING
   const mx={};COLS.forEach(g=>g[1].forEach(c=>mx[c[0]]=Math.max(0,...list.map(o=>dv(o,c[0],P)))));
-  const T=attach(totalOf(rows),totalOf(rowsB));
-  const flat=COLS.flatMap((g,gi)=>g[1].map((c,j)=>[c[0],c[1],c[2],gi,j===0]));   // [key,label,type,groupIdx,isGroupStart]
+  const T=attach(totalOf(rows),totalOf(rowsB));Object.assign(T,[...dsm.values()].reduce((a,o)=>{for(const k in a)a[k]+=o[k];return a},{...z0}));
+  const flat=COLS.flatMap(g=>g[1].map((c,j)=>[c[0],c[1],c[2],GI(g[0]),j===0]));   // [key,label,type,colourSlot,isGroupStart]
   const arrow=k=>s.sortK===k?(s.sortD>0?' ▲':' ▼'):'';
-  const head=`<tr><th class="g g-hier" colspan="2">HIERARCHY</th>${COLS.map((g,gi)=>`<th class="g ${GCLS[gi%GCLS.length]} gs" colspan="${g[1].length}">${g[0]}</th>`).join('')}</tr>
+  const head=`<tr><th class="g g-hier" colspan="2">HIERARCHY</th>${COLS.map(g=>`<th class="g ${GCLS[GI(g[0])]} gs" colspan="${g[1].length}">${g[0]}</th>`).join('')}</tr>
    <tr><th class="c">#</th><th class="c nm" data-s="k">${ecfg.l}${arrow('k')}</th>${flat.map(c=>`<th class="c${c[4]?' gs':''}" data-s="${c[0]}">${c[1]}${arrow(c[0])}</th>`).join('')}</tr>`;
   const body=list.map((o,i)=>`<tr><td class="rk"><i class="${i<3?'t':''}">${i+1}</i></td><td class="nm"><span class="av" style="background:hsl(${hue(o.k)},68%,48%)">${esc(ini(o.k))}</span><span class="nmw">${esc(o.k)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</span></td>${flat.map(c=>`<td${c[4]?' class="gs"':''}>${cell(o,c,mx,P)}</td>`).join('')}</tr>`).join('');
   const foot=`<tr><td></td><td class="nm">TOTAL</td>${flat.map(c=>`<td${c[4]?' class="gs"':''}>${cell(T,c,{},P)}</td>`).join('')}</tr>`;
   const html=`<div class="tw"><table class="dt fx"><thead>${head}</thead><tbody>${body||'<tr><td colspan="16" class="l mut" style="padding:24px">No '+bl(s.BUCKET)+' shipments found with these filters.</td></tr>'}</tbody><tfoot>${foot}</tfoot></table></div>`;
-  return{html,list,T,P,tbl:{name:tab,head:[ecfg.l,...flat.map(c=>c[1])],rows:list.map(o=>[o.k,...flat.map(c=>P&&c[0]!=='all'?fp(dv(o,c[0],P)):o[c[0]])])}};
+  return{html,list,T,P,tbl:{name:tab,head:[ecfg.l,...flat.map(c=>dk(c[0])?'Day Start '+c[1]:c[1])],rows:list.map(o=>[o.k,...flat.map(c=>P&&c[0]!=='all'?fp(dv(o,c[0],P)):o[c[0]])])}};
 }
 function wireSort(){
   const s=st();
@@ -734,7 +746,7 @@ const LBL={overview:'Overview',rm:'RM wise',am:'AM wise',hub:'Hub wise',partner:
 function renderStd(){
   const s=st(),cur=s.date+'|'+s.hour,snap=snaps()[cur];
   $('snapInfo').textContent=Object.keys(snaps()).length+' snapshots · built '+DATA.built;
-  $('tline').textContent=`${LBL[s.TAB]} · ${[...Object.values(s.F).flat().filter(Boolean),s.Q].filter(Boolean).join(' / ')||'All'} · ${dLbl(snap.date)} @ ${p2(snap.hour)}:00${isP()?' · Attempted % = Attempted ÷ (Pending + Attempted)':''}`;
+  $('tline').textContent=`${LBL[s.TAB]} · ${[...Object.values(s.F).flat().filter(Boolean),s.Q].filter(Boolean).join(' / ')||'All'} · ${dLbl(snap.date)} @ ${p2(snap.hour)}:00${isP()?' · Attempted % = Attempted ÷ (Pending + Attempted)':''}${(getData('forward').dsipd||{}).src?' · Day Start IPD frozen from '+getData('forward').dsipd.src:''}`;
   document.querySelectorAll('.st').forEach(b=>b.classList.toggle('on',b.dataset.s===s.TAB));
   buildBTabs();
   if(ENT[s.TAB])entityTable(s.TAB);else if(s.TAB==='overview')overview();else hourly();
@@ -772,7 +784,7 @@ function mountStandard(mKey){
   $('exp').onclick=()=>{
     if(!TBL)return;
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const csv=[TBL.head.map(q).join(',')].concat(TBL.rows.map(r=>r.map(q).join(','))).join('\n');
+    const csv=[TBL.head.map(q).join(',')].concat(TBL.rows.map(r=>r.map(q).join(','))).join('n');
     const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=(MOD==='forward'?'bulk':MOD)+'_'+TBL.name+'_'+s.BUCKET+'_'+s.date+'_'+p2(s.hour)+'.csv';a.click();
   };
   fillSel();buildFilters();renderStd();
@@ -1256,8 +1268,8 @@ function mountCPD() {
     };
     const avIni = name => {
       const str = String(name || 'NA').trim();
-      if (/^\d+$/.test(str)) return str.slice(-2);
-      const w = str.replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/);
+      if (/^d+$/.test(str)) return str.slice(-2);
+      const w = str.replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/s+/);
       return ((w[0] || 'N')[0] + (w.length > 1 ? w[1][0] : (w[0] || '')[1] || '')).toUpperCase();
     };
 
@@ -1332,7 +1344,7 @@ function mountCPD() {
       if (_tidLoadPromises[snapKey]) return _tidLoadPromises[snapKey];
 
       const keys = [snapKey];
-      if (/^\d{4}-\d{2}-\d{2}_\d{4}$/.test(snapKey)) keys.push(snapKey.slice(0, 13));
+      if (/^d{4}-d{2}-d{2}_d{4}$/.test(snapKey)) keys.push(snapKey.slice(0, 13));
       const paths = [];
       keys.forEach(k => paths.push(`cpd_tids/${k}.js`, `tids/${k}.js`, `${k}.js`));
 
@@ -1373,12 +1385,12 @@ function mountCPD() {
       const u = s.toUpperCase();
       if (['CD NO ATTEMPT', 'HD', 'EXPECTED', 'OTHER', 'UNA', 'MIS-NSS', 'RTO'].includes(u)) return u;
       const low = s.toLowerCase();
-      if (/\brto\b|marked_as_rto/.test(low)) return 'RTO';
-      if (/expected|in[_\s-]*transit|dispatched|yet[_\s-]*to[_\s-]*reach/.test(low)) return 'EXPECTED';
-      if (/untraceable|\buna\b|lost|missing|short/.test(low)) return 'UNA';
-      if (/heavyload|heavy[_\s-]*load|\bhd\b|capacity|ops[_\s-]*hold/.test(low)) return 'HD';
-      if (/misroute|nonserviceable|non[_\s-]*serviceable|\bnss\b|mis[_\s-]*nss/.test(low)) return 'MIS-NSS';
-      if (/not[_\s-]*attended|no[_\s-]*attempt|not[_\s-]*attempted|unattempted|cd[_\s-]*no[_\s-]*attempt/.test(low)) return 'CD NO ATTEMPT';
+      if (/brtob|marked_as_rto/.test(low)) return 'RTO';
+      if (/expected|in[_s-]*transit|dispatched|yet[_s-]*to[_s-]*reach/.test(low)) return 'EXPECTED';
+      if (/untraceable|bunab|lost|missing|short/.test(low)) return 'UNA';
+      if (/heavyload|heavy[_s-]*load|bhdb|capacity|ops[_s-]*hold/.test(low)) return 'HD';
+      if (/misroute|nonserviceable|non[_s-]*serviceable|bnssb|mis[_s-]*nss/.test(low)) return 'MIS-NSS';
+      if (/not[_s-]*attended|no[_s-]*attempt|not[_s-]*attempted|unattempted|cd[_s-]*no[_s-]*attempt/.test(low)) return 'CD NO ATTEMPT';
       return 'OTHER';
     }
 
@@ -1398,7 +1410,7 @@ function mountCPD() {
       const pickLut = (v, lut, def = 'NA') => {
         if (v === null || v === undefined || v === '') return def;
         if (typeof v === 'number') return (lut && lut[v] !== undefined) ? String(lut[v]) : String(v);
-        if (typeof v === 'string' && /^\d+$/.test(v) && lut && Number(v) < lut.length) return String(lut[Number(v)]);
+        if (typeof v === 'string' && /^d+$/.test(v) && lut && Number(v) < lut.length) return String(lut[Number(v)]);
         return String(v);
       };
 
@@ -1408,7 +1420,7 @@ function mountCPD() {
           const r = tupleArr[i];
           const rawSt = pickLut(r[3], bkLut, 'Pending');
           const dashSt = r[4] !== undefined && dsLut.length ? _toDashStatus(pickLut(r[4], dsLut, '')) : _toDashStatus(rawSt);
-          const isRto = dashSt === 'RTO' || /\brto\b/i.test(rawSt) || r[4] === 1;
+          const isRto = dashSt === 'RTO' || /brtob/i.test(rawSt) || r[4] === 1;
           return {
             tid: String(tid ?? ''),
             hub: pickLut(r[0], hubLut, 'NA'),
@@ -1465,11 +1477,11 @@ function mountCPD() {
         const stVal = sArr.length ? pickLut(sArr[i], stLut, bkVal) : bkVal;
         const explicitDash = dArr.length ? pickLut(dArr[i], dsLut, '') : '';
         const mappedDash = explicitDash ? _toDashStatus(explicitDash) : _toDashStatus(bkVal);
-        const isRto = rArr ? (rArr[i] === 1 || rArr[i] === true) : (mappedDash === 'RTO' || /\brto\b/i.test(bkVal));
+        const isRto = rArr ? (rArr[i] === 1 || rArr[i] === true) : (mappedDash === 'RTO' || /brtob/i.test(bkVal));
         out[i] = {
           tid: String(tids[i] ?? ''),
           hub: hArr.length ? pickLut(hArr[i], hubLut, 'NA') : 'NA',
-          pin: pArr.length ? pickLut(pArr[i], pinLut, 'NA').replace(/\.0$/, '') : 'NA',
+          pin: pArr.length ? pickLut(pArr[i], pinLut, 'NA').replace(/.0$/, '') : 'NA',
           agent: aArr.length ? pickLut(aArr[i], agLut, 'NA') : 'NA',
           rawStatus: stVal,
           dashStatus: isRto ? 'RTO' : mappedDash,
@@ -1933,7 +1945,7 @@ function mountCPD() {
         return;
       }
       if (lvl === 'pin') {
-        ((BK.pin || {})[String(r.name).trim().replace(/\.0$/, '')] || []).forEach((v, i) => { r.bk[i] = v; });
+        ((BK.pin || {})[String(r.name).trim().replace(/.0$/, '')] || []).forEach((v, i) => { r.bk[i] = v; });
         return;
       }
       r.hubSet.forEach(hi => {
@@ -2155,7 +2167,7 @@ function mountCPD() {
         ].map(q).join(','));
       });
       const a = document.createElement('a');
-      a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('\n'));
+      a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('n'));
       a.download = `cpd_${lvl}_${getSnapKey(s)}.csv`;
       a.click();
     }
@@ -2472,7 +2484,7 @@ function mountCPD() {
           ].map(q).join(','));
         });
         const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('\n'));
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('n'));
         a.download = `cpd_hourly_trail_${S.date}.csv`;
         a.click();
       };
@@ -2564,7 +2576,7 @@ function mountCPD() {
           ].map(q).join(','));
         });
         const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('\n'));
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('n'));
         a.download = 'cpd_daywise_trail.csv';
         a.click();
       };
@@ -2638,15 +2650,15 @@ function mountCPD() {
     function _parseStatusFilter(statusArg, titleArg) {
       let tok = String(statusArg || '').trim();
       if (!tok && titleArg) {
-        const m = /(?:Pendency Status|Dash Status|Status)\s*:\s*([^·|()]+)/i.exec(titleArg);
+        const m = /(?:Pendency Status|Dash Status|Status)s*:s*([^·|()]+)/i.exec(titleArg);
         if (m) tok = m[1].trim();
-        else if (/\bRTO\b/i.test(titleArg)) tok = 'RTO';
+        else if (/bRTOb/i.test(titleArg)) tok = 'RTO';
       }
       const norm = tok.toUpperCase().replace(/^P_/, '').replace(/[^A-Z0-9]/g, '');
       if (!norm || ['FP', 'PEND', 'PENDING', 'PENDENCY', 'TOTAL', 'TOTALPENDENCY', 'CURRENTPENDENCY', 'ALL'].includes(norm)) {
         return { mode: 'fp', dash: null, rawSub: null };
       }
-      if (norm === 'RTO' || norm === 'RTOMARKED' || norm === 'MARKEDASRTO' || /\bRTO\b/i.test(tok)) {
+      if (norm === 'RTO' || norm === 'RTOMARKED' || norm === 'MARKEDASRTO' || /bRTOb/i.test(tok)) {
         return { mode: 'rto', dash: 'RTO', rawSub: null };
       }
       if (['UNA', 'UNTRACEABLE', 'UNT'].includes(norm)) return { mode: 'fp', dash: 'UNA', rawSub: null };
@@ -2721,7 +2733,7 @@ function mountCPD() {
         fullTitle = spec.mode === 'rto'
           ? 'RTO (Marked) Shipments (TIDs)'
           : (spec.dash ? `Pending Shipments (TIDs) · Pendency Status: ${spec.dash}` : 'Pending Shipments (TIDs)');
-      } else if (!/Shipments\s*\(TIDs\)/i.test(fullTitle)) {
+      } else if (!/Shipmentss*(TIDs)/i.test(fullTitle)) {
         const pref = spec.mode === 'rto' ? 'RTO (Marked) Shipments (TIDs)' : 'Pending Shipments (TIDs)';
         fullTitle = `${pref} · ${fullTitle}`;
       }
@@ -2872,7 +2884,7 @@ function mountCPD() {
           const csv = [head.map(q).join(',')].concat(rows.map(r => {
             const m = hubDir.get(r.hub.trim().toUpperCase()) || { gmName: window.DATA?.gm || 'NA', rmName: 'NA', amName: 'NA', partnerName: 'NA', htName: 'NA' };
             return [r.tid, r.dashStatus, r.rawStatus, r.hub, r.pin, r.agent, m.gmName, m.rmName, m.amName, m.partnerName, m.htName, dateDisp].map(q).join(',');
-          })).join('\n');
+          })).join('n');
           const a = document.createElement('a');
           a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
           a.download = `${snapKey}_${(spec.dash || spec.mode).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_tids.csv`;
@@ -2885,7 +2897,7 @@ function mountCPD() {
         cntEl.style.color = '#b91c1c';
         mo.querySelector('#cpd-tid-body').innerHTML = `<div style="padding:32px;text-align:center;color:#dc2626;font-size:13px">
           <b>${hesc(err.message)}</b><br>
-          <small style="color:#64748b">Confirm <code>${hesc(snapKey)}.js</code> exists inside <code>Output_Folder\\Bulk_Report\\cpd_tids\\</code>.</small>
+          <small style="color:#64748b">Confirm <code>${hesc(snapKey)}.js</code> exists inside <code>Output_FolderBulk_Reportcpd_tids</code>.</small>
         </div>`;
       });
     }
@@ -2942,7 +2954,7 @@ function mountCPD() {
       mo.querySelector('#cpd-tid-q').oninput = ev => draw(ev.target.value);
       mo.querySelector('#cpd-tid-csv').onclick = () => {
         const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-        const csv = [head.concat('Date').map(q).join(',')].concat(rows.map(r => r.concat(dfmt(date)).map(q).join(','))).join('\n');
+        const csv = [head.concat('Date').map(q).join(',')].concat(rows.map(r => r.concat(dfmt(date)).map(q).join(','))).join('n');
         const a = document.createElement('a');
         a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
         a.download = `regular_breach_${date}_${String(reg.name || 'all').replace(/[^a-z0-9]+/gi, '_')}.csv`;
