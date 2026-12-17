@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=5a265ba221")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=639cb34a47")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -784,8 +784,8 @@ function mountStandard(mKey){
   $('exp').onclick=()=>{
     if(!TBL)return;
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const csv=[TBL.head.map(q).join(',')].concat(TBL.rows.map(r=>r.map(q).join(','))).join('n');
-    const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=(MOD==='forward'?'bulk':MOD)+'_'+TBL.name+'_'+s.BUCKET+'_'+s.date+'_'+p2(s.hour)+'.csv';a.click();
+    const csv=[TBL.head.map(q).join(',')].concat(TBL.rows.map(r=>r.map(q).join(','))).join(String.fromCharCode(13,10));
+    const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('﻿'+csv);a.download=(MOD==='forward'?'bulk':MOD)+'_'+TBL.name+'_'+s.BUCKET+'_'+s.date+'_'+p2(s.hour)+'.csv';a.click();
   };
   fillSel();buildFilters();renderStd();
 }
@@ -1216,6 +1216,7 @@ function mountCPD() {
     const iDEL  = idxOf('ddel', -1);
     const iRTO  = idxOf('rto', 13);
     const iPROM = idxOf('prom', -1);
+    const iDSX  = idxOf('dsx', -1);   // pending at inactive pincodes: counted in Day Start only
 
     const PEND_DST = [
       { label: 'CD NO ATTEMPT', key: 'p_cdna', i: idxOf('p_cdna'), color: '#f59e0b' },
@@ -1693,7 +1694,7 @@ function mountCPD() {
       const dsByKey = new Map();
       for (const r of filteredSnapRows(fSnap)) {
         const k = keyOf(rowDims(r));
-        dsByKey.set(k, (dsByKey.get(k) || 0) + (r[OFF + iFP] || 0));
+        dsByKey.set(k, (dsByKey.get(k) || 0) + (r[OFF + iFP] || 0) + (iDSX >= 0 ? (r[OFF + iDSX] || 0) : 0));
       }
 
       const groups = new Map();
@@ -2137,6 +2138,15 @@ function mountCPD() {
       const rows = levelRows(lvl, s);
       const isAgOrPin = lvl === 'agent' || lvl === 'pin' || lvl === 'city';
       const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const bkm = bkMode(lvl);   // same Regular Breach columns as the on-screen table (newest date first)
+      if (bkm) rows.forEach(r => bkFill(r, lvl));
+      const bkOrder = bkm ? BK.dates.map((d, i) => i).reverse() : [];
+      const bkHead = bkOrder.flatMap(i => bkm === 2
+        ? [`Regular Breach ${dfmt(BK.dates[i])}`, `Breach % ${dfmt(BK.dates[i])}`]
+        : [`Regular Breach ${dfmt(BK.dates[i])}`]);
+      const bkVals = r => bkOrder.flatMap(i => bkm === 2
+        ? [r.bk[i], r.bp[i] ? pct2(pc(r.bk[i], r.bp[i])) : '-']
+        : [r.bk[i]]);
       const head = [
         LVL_FIRST_COL[lvl],
         ...(isAgOrPin
@@ -2148,7 +2158,8 @@ function mountCPD() {
               : ['Hubs']),
         'Promises', 'Day Start', 'Current Pendency', 'Breach %',
         'Out For Delivery', 'Attempted', 'Delivered', 'Conversion %', 'RTO (Marked)',
-        ...PEND_DST.map(d => d.label)
+        ...PEND_DST.map(d => d.label),
+        ...bkHead
       ];
       const lines = [head.map(q).join(',')];
       rows.forEach(r => {
@@ -2163,11 +2174,12 @@ function mountCPD() {
                 : [r.hubs]),
           r.prom, r.ds, r.cur, r.prom ? pct2(r.breach) : '0.00%',
           r.ofd, r.att, r.del, pct2(r.contrib), r.rto,
-          ...PEND_DST.map(d => r[d.key])
+          ...PEND_DST.map(d => r[d.key]),
+          ...bkVals(r)
         ].map(q).join(','));
       });
       const a = document.createElement('a');
-      a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('n'));
+      a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + lines.join(String.fromCharCode(13,10)));
       a.download = `cpd_${lvl}_${getSnapKey(s)}.csv`;
       a.click();
     }
@@ -2241,7 +2253,7 @@ function mountCPD() {
     }
 
     // --- 8-Card Executive KPI Renderer ---
-    function kcard(icoSvg, lbl, tag, valHtml, metaLeft, metaRight, barPct, c, cb) {
+    function kcard(icoSvg, lbl, tag, valHtml, metaLeft, metaRight, barPct, c, cb, extraHtml = '') {
       const w = Math.max(0, Math.min(100, Number(barPct) || 0)).toFixed(1);
       return `
         <div class="kcard" style="--c:${c};--cb:${cb}">
@@ -2256,6 +2268,7 @@ function mountCPD() {
           <div class="kfoot">
             <div class="kmeta"><span>${hesc(metaLeft)}</span><b>${metaRight}</b></div>
             <div class="kpbar"><i style="width:${w}%"></i></div>
+            ${extraHtml}
           </div>
         </div>`;
     }
@@ -2268,7 +2281,7 @@ function mountCPD() {
       const f = total(fSnap);
 
       const curP = v[iFP] || 0;
-      const ds   = f[iFP] || 0;
+      const ds   = (f[iFP] || 0) + (iDSX >= 0 ? (f[iDSX] || 0) : 0);
       const ofdP = iOFD >= 0 ? (v[iOFD] || 0) : 0;
       const attP = iATT >= 0 ? (v[iATT] || 0) : 0;
       const delP = iDEL >= 0 ? (v[iDEL] || 0) : 0;
@@ -2317,7 +2330,9 @@ function mountCPD() {
           ${kcard(
             KPI_ICONS.ds, 'DAY START', '@ ' + fSnap.t, fmt(ds),
             'Opening Share', hesc(pct2(dsShare) + ' of Promises'),
-            dsShare, '#7c3aed', 'rgba(124, 58, 237, 0.10)'
+            dsShare, '#7c3aed', 'rgba(124, 58, 237, 0.10)',
+            iDSX >= 0 ? `<div class="kmeta" style="margin-top:6px"><span>Actual Day Start (Active Pincodes)</span><b>${fmt(f[iFP] || 0)}</b></div>
+              <div class="kmeta" style="margin-top:2px"><span>Inactive Pincodes</span><b>${fmt(f[iDSX] || 0)}</b></div>` : ''
           )}
           ${kcard(
             KPI_ICONS.pend, 'CURRENT PENDENCY', '@ ' + s.t,
@@ -2484,7 +2499,7 @@ function mountCPD() {
           ].map(q).join(','));
         });
         const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('n'));
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + lines.join(String.fromCharCode(13,10)));
         a.download = `cpd_hourly_trail_${S.date}.csv`;
         a.click();
       };
@@ -2535,7 +2550,7 @@ function mountCPD() {
               <tbody>
                 ${dayItems.map(it => {
                   const sk = getSnapKey(it.l);
-                  const curP = it.lv[iFP] || 0, ds = it.fv[iFP] || 0;
+                  const curP = it.lv[iFP] || 0, ds = (it.fv[iFP] || 0) + (iDSX >= 0 ? (it.fv[iDSX] || 0) : 0);
                   const ofdV = iOFD >= 0 ? (it.lv[iOFD] || 0) : 0;
                   const attV = iATT >= 0 ? (it.lv[iATT] || 0) : 0;
                   const delV = iDEL >= 0 ? (it.lv[iDEL] || 0) : 0;
@@ -2568,7 +2583,7 @@ function mountCPD() {
         dayItems.forEach(it => {
           const curP = it.lv[iFP] || 0;
           lines.push([
-            it.d, it.l.t, it.P, it.fv[iFP] || 0, curP, it.P ? pct2(pc(curP, it.P)) : '0.00%',
+            it.d, it.l.t, it.P, (it.fv[iFP] || 0) + (iDSX >= 0 ? (it.fv[iDSX] || 0) : 0), curP, it.P ? pct2(pc(curP, it.P)) : '0.00%',
             iOFD >= 0 ? it.lv[iOFD] : 0, iATT >= 0 ? it.lv[iATT] : 0, iDEL >= 0 ? it.lv[iDEL] : 0,
             pct2(contribPct(iDEL >= 0 ? it.lv[iDEL] : 0, iOFD >= 0 ? it.lv[iOFD] : 0, iATT >= 0 ? it.lv[iATT] : 0)),
             iRTO >= 0 ? it.lv[iRTO] : 0,
@@ -2576,7 +2591,7 @@ function mountCPD() {
           ].map(q).join(','));
         });
         const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(lines.join('n'));
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + lines.join(String.fromCharCode(13,10)));
         a.download = 'cpd_daywise_trail.csv';
         a.click();
       };
@@ -2884,9 +2899,9 @@ function mountCPD() {
           const csv = [head.map(q).join(',')].concat(rows.map(r => {
             const m = hubDir.get(r.hub.trim().toUpperCase()) || { gmName: window.DATA?.gm || 'NA', rmName: 'NA', amName: 'NA', partnerName: 'NA', htName: 'NA' };
             return [r.tid, r.dashStatus, r.rawStatus, r.hub, r.pin, r.agent, m.gmName, m.rmName, m.amName, m.partnerName, m.htName, dateDisp].map(q).join(',');
-          })).join('n');
+          })).join(String.fromCharCode(13,10));
           const a = document.createElement('a');
-          a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+          a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿'+csv);
           a.download = `${snapKey}_${(spec.dash || spec.mode).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_tids.csv`;
           a.click();
         };
@@ -2954,9 +2969,9 @@ function mountCPD() {
       mo.querySelector('#cpd-tid-q').oninput = ev => draw(ev.target.value);
       mo.querySelector('#cpd-tid-csv').onclick = () => {
         const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-        const csv = [head.concat('Date').map(q).join(',')].concat(rows.map(r => r.concat(dfmt(date)).map(q).join(','))).join('n');
+        const csv = [head.concat('Date').map(q).join(',')].concat(rows.map(r => r.concat(dfmt(date)).map(q).join(','))).join(String.fromCharCode(13,10));
         const a = document.createElement('a');
-        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿'+csv);
         a.download = `regular_breach_${date}_${String(reg.name || 'all').replace(/[^a-z0-9]+/gi, '_')}.csv`;
         a.click();
       };
