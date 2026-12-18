@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=2050a9415f")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=bc1a2dc50c")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -636,7 +636,7 @@ const attach=(t,tb)=>{t.D=tb;t.attp=pc(t.all,tb.all);return t};
 /* Day Start IPD: EOB buckets frozen at the first build of the day (DATA.forward.dsipd <- Forward Report<date>Day_Start_IPD.csv).
    Shown as a column group before "EOB PENDING" in the entity tables; follows the filters, not the bucket toggle. */
 const DSK=['cp1','cp2','dp','i3'];
-const dsRows=()=>(getData('forward').dsipd||{rows:[]}).rows.map(a=>({hub:a[0],rm:a[1],am:a[2],partner:a[3],gm:a[4],ht:a[5],st:a[6],cp1:a[7],cp2:a[8],dp:a[9],i3:a[10]}));
+const dsRows=()=>(getData('forward').dsipd||{rows:[]}).rows.map(a=>{const o={hub:a[0],rm:a[1],am:a[2],partner:a[3],gm:a[4],ht:a[5],st:a[6],b:a[7]};MODS.forward.ks.forEach((k,i)=>o[k]=a[8+i]);return o});   // row: hub,rm,am,partner,gm,ht,st,bucket,<ks...>
 const DSCOLS=['DAY START IPD',[['d_cp1','CPD+1','h45'],['d_cp2','CPD+2','h35'],['d_dp','DeepPain','h25'],['d_i3','IPD+3','h5']]];
 function dsSum(rows,kf){const m=new Map();for(const r of rows){const k=kf(r);let o=m.get(k);if(!o){o={d_cp1:0,d_cp2:0,d_dp:0,d_i3:0};m.set(k,o)}DSK.forEach(x=>o['d_'+x]+=r[x])}return m}
 
@@ -720,12 +720,18 @@ function overview(){
   TBL={name:'overview',head:['Metric','Value'],rows:[['Total (overall)',T.all],...(P?[['Overall Attempted %',fp(T.attp)]]:[]),...c.hourlyCols.map(k=>[c.hourlyLabels[k]||k,P?fp(pv(k)):T[k]])]};
 }
 
+/* first row of the Hourly Trail: the frozen Day Start snapshot (all columns), same filters + bucket as the other rows */
+function dayStartRow(){
+  const d=getData('forward').dsipd;if(!d||!d.rows.length)return null;
+  const rb=filtAll(dsRows());
+  return{ds:1,s:{hour:+String(d.src).slice(11,13)},t:attach(totalOf(rb.filter(r=>r.b===st().BUCKET)),totalOf(rb))};
+}
 function hourly(){
-  const h=hourRows(),P=isP(),c=cfg(),T=h.length?h[h.length-1].t:attach(totalOf([]),totalOf([]));
+  const h0=hourRows(),d0=dayStartRow(),h=d0?[d0,...h0]:h0,P=isP(),c=cfg();
   $('kpis').innerHTML='';   // KPI cards only on Overview
   const dl=(a,b)=>{const x=b-a;return `<span class="${x>0?'up':x<0?'dn':''}">${x>0?'▲':x<0?'▼':'•'} ${nf(Math.abs(x))}</span>`};
   const hv=(r,k)=>P?fp(pc(r.t[k],r.t.D[k])):nf(r.t[k]),hx=(r,k)=>P?fp(pc(r.t[k],r.t.D[k])):r.t[k];
-  const cols=[['TIME',r=>p2(r.s.hour)+':00',r=>p2(r.s.hour)+':00'],['TOTAL',r=>`<b>${nf(r.t.all)}</b>`,r=>r.t.all],
+  const cols=[['TIME',r=>r.ds?`<b>Day Start</b> <small>(${p2(r.s.hour)}:00)</small>`:p2(r.s.hour)+':00',r=>r.ds?`Day Start (${p2(r.s.hour)}:00)`:p2(r.s.hour)+':00'],['TOTAL',r=>`<b>${nf(r.t.all)}</b>`,r=>r.t.all],
    ...(P?[['ATT %',r=>fp(r.t.attp),r=>fp(r.t.attp)]]:[]),
    ['Δ TOTAL',r=>{const i=h.indexOf(r);return i?dl(h[i-1].t.all,r.t.all):'–'},r=>{const i=h.indexOf(r);return i?r.t.all-h[i-1].t.all:0}],
    ...c.hourlyCols.filter(k=>!(P&&(k==='total'||k==='cur_cpd'))).map(k=>[c.hourlyLabels[k]||k,r=>hv(r,k),r=>hx(r,k)])];
