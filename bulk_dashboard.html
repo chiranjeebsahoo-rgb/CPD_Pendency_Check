@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=f3a78e98d3")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=356a7ce396")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -1223,8 +1223,14 @@ function mountCPD() {
     const iRTO  = idxOf('rto', 13);
     const iPROM = idxOf('prom', -1);
     const iDSX  = idxOf('dsx', -1);   // Roll Over: pending TIDs of excluded pincodes
-    const iMR   = idxOf('mr', -1);    // BulkSlot 11/14: new TIDs on MR-serviceable pincodes (included in pendency)
-    const iSALV = idxOf('salv', -1);  // new TIDs not on MR pincodes / BulkSlot 16 (NOT in pendency)
+    // MR / SALVATION split (MR_SALV_Status) inside each Final_Bucket
+    const iMS = { fp: [idxOf('fp_mr', -1), idxOf('fp_sv', -1)], ofd: [idxOf('ofd_mr', -1), idxOf('ofd_sv', -1)],
+                  att: [idxOf('att_mr', -1), idxOf('att_sv', -1)], del: [idxOf('del_mr', -1), idxOf('del_sv', -1)] };
+    const iRO = { fp: iDSX, ofd: idxOf('ro_ofd', -1), att: idxOf('ro_att', -1), del: idxOf('ro_del', -1) };
+    const msRows = (vec, k) => iMS[k][0] < 0 ? '' :
+      (iRO[k] >= 0 ? `<div class="kmeta" style="margin-top:6px"><span>Roll Over</span><b>${fmt(vec[iRO[k]] || 0)}</b></div>` : '') +
+      `<div class="kmeta" style="margin-top:2px"><span>MR</span><b>${fmt(vec[iMS[k][0]] || 0)}</b></div>` +
+      `<div class="kmeta" style="margin-top:2px"><span>SALVATION</span><b>${fmt(vec[iMS[k][1]] || 0)}</b></div>`;
 
     const PEND_DST = [
       { label: 'CD NO ATTEMPT', key: 'p_cdna', i: idxOf('p_cdna'), color: '#f59e0b' },
@@ -2346,9 +2352,7 @@ function mountCPD() {
             drillCell(curP, sk, 'all', -1, 'fp', 'Total Current Pendency'),
             pendMetaLeft, pendMetaRight,
             brVal, '#ef4444', 'rgba(239, 68, 68, 0.10)',
-            (iDSX >= 0 ? `<div class="kmeta" style="margin-top:6px"><span>Roll Over</span><b>${fmt(v[iDSX] || 0)}</b></div>` : '')
-            + (iMR >= 0 ? `<div class="kmeta" style="margin-top:2px"><span>MR</span><b>${fmt(v[iMR] || 0)}</b></div>` : '')
-            + (iSALV >= 0 ? `<div class="kmeta" style="margin-top:2px"><span>SALVATION</span><b>${fmt(v[iSALV] || 0)}</b></div>` : '')
+            msRows(v, 'fp')
           )}
           ${kcard(
             KPI_ICONS.br, 'CPD BREACH %', 'PEND ÷ PROM', pct2(brVal),
@@ -2358,17 +2362,20 @@ function mountCPD() {
           ${kcard(
             KPI_ICONS.ofd, 'OUT FOR DELIVERY', 'FINAL BUCKET', fmt(ofdP),
             'Share of Promises', hesc(pct2(ofdShare)),
-            ofdShare, '#f59e0b', 'rgba(245, 158, 11, 0.11)'
+            ofdShare, '#f59e0b', 'rgba(245, 158, 11, 0.11)',
+            msRows(v, 'ofd')
           )}
           ${kcard(
             KPI_ICONS.att, 'ATTEMPTED', 'FINAL BUCKET', fmt(attP),
             'Share of Promises', hesc(pct2(attShare)),
-            attShare, '#0891b2', 'rgba(8, 145, 178, 0.11)'
+            attShare, '#0891b2', 'rgba(8, 145, 178, 0.11)',
+            msRows(v, 'att')
           )}
           ${kcard(
             KPI_ICONS.del, 'DELIVERED', 'FINAL BUCKET', fmt(delP),
             'Delivery Conversion', hesc(pct2(delShare)),
-            delShare, '#10b981', 'rgba(16, 185, 129, 0.11)'
+            delShare, '#10b981', 'rgba(16, 185, 129, 0.11)',
+            msRows(v, 'del')
           )}
           ${kcard(
             KPI_ICONS.del, 'CONVERSION %', 'FINAL BUCKET', pct2(contribPct(delP, ofdP, attP)),
