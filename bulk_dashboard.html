@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=dfa5993e67")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=93c909a1ff")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -1156,7 +1156,7 @@ function mountCPD() {
 
     <div class="cpd-bar">
       <select id="cpd-fd" title="Multi Slot Date"></select>
-      <select id="cpd-ft" title="Multi Slot Time"></select>
+      <select id="cpd-ft" title="Rsps Slot Time"></select>
       <select id="cpd-fot" title="Order Type"></select>
       <select id="cpd-fgm" title="GM"></select>
       <div id="cpd-frm" class="ms" title="RM"></div>
@@ -3057,9 +3057,12 @@ function mountCPD() {
         .map(i => [i, allArr[i]]);
     }
 
+    // RspsSlot / BulkSlot are stored as an hour number (e.g. '9', '14'); show as HH:00, fall back when missing
+    const slotHr = (v, fb) => { const n = parseInt(v, 10); return Number.isFinite(n) ? String(n).padStart(2, '0') + ':00' : (fb || '–'); };
+
     function filters() {
       sel($('fd'), dates.map(d => [d, (d === dates[dates.length - 1] ? '📅 Multi Slot Date · ' : '📅 ') + d]), S.date);
-      sel($('ft'), snapsOf(S.date).map((s, i) => [i, '🕒 Multi Slot · ' + s.t]), S.si);
+      sel($('ft'), snapsOf(S.date).map((s, i) => [i, '🕒 Multi Slot · ' + slotHr(s.rs, s.t)]), S.si);
       sel($('fot'), [['ALL', '📦 All Orders'], ['MYNTRA', '🛍️ Myntra (MYN*)'], ['FLIPKART', '🛒 Flipkart']], S.ot);
 
       sel($('fgm'), [[-1, 'All GM'], ...(DATA.gms || []).map((x, i) => [i, x])], S.gm);
@@ -3089,7 +3092,8 @@ function mountCPD() {
       }
 
       $('fq').value = S.q;
-      $('meta').textContent = `${snapsOf(S.date).length} Multi Slots · ${dfmt(S.date)} · Built ${DATA.built}`;
+      { const cs = snapsOf(S.date)[S.si] || {};
+        $('meta').textContent = `${snapsOf(S.date).length} Slots · Bulk Slot ${slotHr(cs.bs, '–')} · Multi Slot ${cs.t || '–'} · ${dfmt(S.date)} · Built ${DATA.built}`; }
 
       const chips = [];
       if (S.ot !== 'ALL') chips.push(['ot',  `Order: ${S.ot}`]);
