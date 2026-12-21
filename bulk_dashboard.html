@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=9cd8c0f918")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=09e372fddd")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -461,8 +461,8 @@ const nf = n => Math.round(n).toLocaleString('en-IN');
 const p2 = n => String(n).padStart(2,'0');
 const dLbl = k => {const[y,m,d]=k.split('-');return p2(d)+'-'+p2(m)+'-'+y};
 const _n = new Date(), TODAY = _n.getFullYear()+'-'+p2(_n.getMonth()+1)+'-'+p2(_n.getDate());
-const FD = [['st','📦 All ShipmentType'],['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH']];
-const FK = ['st','rm','am','hub','partner','ht'];
+const FD = [['st','📦 All ShipmentType'],['cl','All Client'],['rm','All RM'],['am','All AM'],['hub','All Hubs'],['partner','All Partner'],['ht','All DH/ODH/MDH']];
+const FK = ['st','cl','rm','am','hub','partner','ht'];
 const PAL = ['#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#dc2626','#64748b'];
 const bl = b => String(b||'').toUpperCase().replace(/_/g,' ');
 const pc = (v,all) => all?v/all*100:0;
@@ -543,7 +543,7 @@ function decode(mKey){
   if(!D||!D.snaps||!D.snaps.length)return out;
   const meta=i=>{const m=D.hubmap[i]||[];return{rm:D.rms[m[0]]||'NA',am:D.ams[m[1]]||'NA',partner:D.partners[m[2]]||'NA',gm:D.gms[m[3]]||'NA',ht:D.hts[m[4]]||'NA'}};
   for(const s of D.snaps){
-    const rows=s.r.map(a=>{const h=a[0];if(!mm[h])mm[h]=meta(h);const o={hub:D.hubs[h],b:D.buckets[a[1]],...mm[h],st:a[c.ks.length+2]||'NA'};c.ks.forEach((k,i)=>o[k]=a[i+2]);return o});
+    const rows=s.r.map(a=>{const h=a[0];if(!mm[h])mm[h]=meta(h);const o={hub:D.hubs[h],b:D.buckets[a[1]],...mm[h],st:a[c.ks.length+2]||'NA',cl:a[c.ks.length+3]||'EXTERNAL'};c.ks.forEach((k,i)=>o[k]=a[i+2]);return o});
     out[s.d+'|'+s.h]={key:s.d+'|'+s.h,date:s.d,hour:s.h,ts:Date.UTC(+s.d.slice(0,4),+s.d.slice(5,7)-1,+s.d.slice(8,10),s.h),rows};
   }
   return out;
@@ -636,7 +636,7 @@ const attach=(t,tb)=>{t.D=tb;t.attp=pc(t.all,tb.all);return t};
 /* Day Start IPD: EOB buckets frozen at the first build of the day (DATA.forward.dsipd <- Forward Report<date>Day_Start_IPD.csv).
    Shown as a column group before "EOB PENDING" in the entity tables; follows the filters, not the bucket toggle. */
 const DSK=['cp1','cp2','dp','i3'];
-const dsRows=()=>(getData('forward').dsipd||{rows:[]}).rows.map(a=>{const o={hub:a[0],rm:a[1],am:a[2],partner:a[3],gm:a[4],ht:a[5],st:a[6],b:a[7]};MODS.forward.ks.forEach((k,i)=>o[k]=a[8+i]);return o});   // row: hub,rm,am,partner,gm,ht,st,bucket,<ks...>
+const dsRows=()=>(getData('forward').dsipd||{rows:[]}).rows.map(a=>{const o={hub:a[0],rm:a[1],am:a[2],partner:a[3],gm:a[4],ht:a[5],st:a[6],b:a[7]};MODS.forward.ks.forEach((k,i)=>o[k]=a[8+i]);o.cl=a[8+MODS.forward.ks.length]||'EXTERNAL';return o});   // row: hub,rm,am,partner,gm,ht,st,bucket,<ks...>,client
 const DSCOLS=['DAY START IPD',[['d_cp1','CPD+1','h45'],['d_cp2','CPD+2','h35'],['d_dp','DeepPain','h25'],['d_i3','IPD+3','h5']]];
 function dsSum(rows,kf){const m=new Map();for(const r of rows){const k=kf(r);let o=m.get(k);if(!o){o={d_cp1:0,d_cp2:0,d_dp:0,d_i3:0};m.set(k,o)}DSK.forEach(x=>o['d_'+x]+=r[x])}return m}
 
