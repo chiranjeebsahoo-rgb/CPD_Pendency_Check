@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=872518859f")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=88e04fb02a")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
@@ -549,11 +549,13 @@ function decode(mKey){
   return out;
 }
 
+/* Client filter default = FK-COD + FK-PP (only those present in the data; none present -> no default) */
+const defF=()=>{const o=new Set();Object.values(SNAPS.forward||{}).forEach(s=>s.rows.forEach(r=>o.add(r.cl)));const a=['FK-COD','FK-PP'].filter(x=>o.has(x));return a.length?{cl:a}:{}};
 ['forward'].forEach(k=>{  // 'reverse' now uses the CPD-style payload (RVP IntraDay), not the legacy bucket engine
   SNAPS[k] = decode(k);
   const D = getData(k);
   const defB = (D.buckets||[]).find(b=>b.toLowerCase()==='pending')||(D.buckets||[])[0]||'';
-  STATE[k] = {date:null,hour:null,F:{},Q:'',TAB:'overview',BUCKET:defB,sortK:'all',sortD:-1};
+  STATE[k] = {date:null,hour:null,F:defF(),Q:'',TAB:'overview',BUCKET:defB,sortK:'all',sortD:-1};
 });
 
 const st=()=>STATE[MOD]; const cfg=()=>MODS[MOD]; const snaps=()=>SNAPS[MOD];
@@ -602,7 +604,7 @@ function buildFilters(){
   });
   if(!window._msClose){window._msClose=1;document.addEventListener('click',()=>document.querySelectorAll('#filters .fms-p').forEach(x=>x.hidden=true))}
   $('q').oninput=e=>{s.Q=e.target.value.trim().toLowerCase();renderStd()};
-  $('clr').onclick=()=>{s.F={};s.Q='';buildFilters();renderStd()};
+  $('clr').onclick=()=>{s.F=defF();s.Q='';buildFilters();renderStd()};
 }
 
 const hue=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return h};
@@ -1158,6 +1160,7 @@ function mountCPD() {
       <select id="cpd-fd" title="Multi Slot Date"></select>
       <select id="cpd-ft" title="Rsps Slot Time"></select>
       <select id="cpd-fot" title="Order Type"></select>
+      <div id="cpd-fcl" class="ms" title="Client"></div>
       <select id="cpd-fgm" title="GM"></select>
       <div id="cpd-frm" class="ms" title="RM"></div>
       <div id="cpd-fam" class="ms" title="AM"></div>
@@ -1186,7 +1189,7 @@ function mountCPD() {
 
   const $cpd = id => {
     const map = {
-      fd: 'cpd-fd', ft: 'cpd-ft', fot: 'cpd-fot', fgm: 'cpd-fgm', frm: 'cpd-frm',
+      fd: 'cpd-fd', ft: 'cpd-ft', fot: 'cpd-fot', fcl: 'cpd-fcl', fgm: 'cpd-fgm', frm: 'cpd-frm',
       fam: 'cpd-fam', fhub: 'cpd-fhub', fp: 'cpd-fp', fht: 'cpd-fht',
       fag: 'cpd-fag', fpin: 'cpd-fpin', fcity: 'cpd-fcity',
       fq: 'cpd-fq', rs: 'cpd-rs', meta: 'cpd-meta', fchips: 'cpd-fchips',
@@ -1294,11 +1297,13 @@ function mountCPD() {
     const lastDate = dates[dates.length - 1];
     const initSnaps = snapsOf(lastDate);
 
+    // Client filter (TID prefix): default = both FK clients (FK-COD, FK-PP)
+    const DEF_CL = (DATA.clients || []).map((n, i) => /^FK-/.test(n) ? i : -1).filter(i => i >= 0);
     const S = {
       date: lastDate,
       si: Math.max(0, initSnaps.length - 1),
       ot: 'ALL',
-      gm: -1, rm: [], am: [], hub: [], p: [], ht: [], ag: [], pin: [], city: [], q: '',
+      gm: -1, rm: [], am: [], hub: [], p: [], ht: [], ag: [], pin: [], city: [], cl: DEF_CL.slice(), q: '',
       tab: 'overview',
       sorts: {},
       showAllRows: {}
@@ -1315,14 +1320,15 @@ function mountCPD() {
     function hubDims(hi) {
       const hm = DATA.hubmap[hi] || [];
       return HAS6
-        ? { hi, gm: hm[0] ?? 0, rm: hm[1] ?? 0, am: hm[2] ?? 0, p: hm[3] ?? 0, ht: hm[4] ?? 0, ag: -1, pin: -1 }
-        : { hi, gm: 0, rm: hm[0] ?? 0, am: hm[1] ?? 0, p: hm[2] ?? 0, ht: 0, ag: -1, pin: -1 };
+        ? { hi, gm: hm[0] ?? 0, rm: hm[1] ?? 0, am: hm[2] ?? 0, p: hm[3] ?? 0, ht: hm[4] ?? 0, ag: -1, pin: -1, cl: -1 }
+        : { hi, gm: 0, rm: hm[0] ?? 0, am: hm[1] ?? 0, p: hm[2] ?? 0, ht: 0, ag: -1, pin: -1, cl: -1 };
     }
 
     function rowDims(r) {
-      if (HAS8) return { hi: r[0], gm: r[1], rm: r[2], am: r[3], p: r[4], ht: r[5], ag: r[6], pin: r[7] };
-      if (HAS6) return { hi: r[0], gm: r[1], rm: r[2], am: r[3], p: r[4], ht: r[5], ag: 0,    pin: 0 };
-      return           { hi: r[0], gm: 0,    rm: r[1], am: r[2], p: r[3], ht: 0,    ag: 0,    pin: 0 };
+      // Client index sits after the metrics (only in rows built with the Client dim)
+      if (HAS8) return { hi: r[0], gm: r[1], rm: r[2], am: r[3], p: r[4], ht: r[5], ag: r[6], pin: r[7], cl: (DATA.clients && r.length > 8 + M.length) ? r[8 + M.length] : -1 };
+      if (HAS6) return { hi: r[0], gm: r[1], rm: r[2], am: r[3], p: r[4], ht: r[5], ag: 0,    pin: 0, cl: -1 };
+      return           { hi: r[0], gm: 0,    rm: r[1], am: r[2], p: r[3], ht: 0,    ag: 0,    pin: 0, cl: -1 };
     }
 
     function hubMatchesOrderType(hi) {
@@ -1339,6 +1345,7 @@ function mountCPD() {
       if (ignoreKey !== 'hub' && S.hub.length && !S.hub.includes(d.hi)) return false;
       if (ignoreKey !== 'p'   && S.p.length   && !S.p.includes(d.p)) return false;
       if (ignoreKey !== 'ht'  && S.ht.length  && !S.ht.includes(d.ht)) return false;
+      if (ignoreKey !== 'cl'  && S.cl.length  && d.cl >= 0  && !S.cl.includes(d.cl)) return false;
       if (ignoreKey !== 'ag'  && S.ag.length  && d.ag >= 0  && !S.ag.includes(d.ag)) return false;
       if (ignoreKey !== 'pin' && S.pin.length && d.pin >= 0 && !S.pin.includes(d.pin)) return false;
       if (ignoreKey !== 'city' && S.city.length && d.pin >= 0 && !S.city.includes((DATA.pinCity || [])[d.pin])) return false;
@@ -1441,6 +1448,7 @@ function mountCPD() {
             hub: pickLut(r[0], hubLut, 'NA'),
             pin: pickLut(r[1], pinLut, 'NA'),
             agent: pickLut(r[2], agLut, 'NA'),
+            cl: undefined,
             rawStatus: rawSt,
             dashStatus: isRto ? 'RTO' : dashSt,
             isRto
@@ -1456,7 +1464,9 @@ function mountCPD() {
       let dArr = raw.d || raw.di || raw.ds || raw.dsi || null;
       let rArr = (Array.isArray(raw.r) && raw.r.length === N && !Array.isArray(raw.r[0])) ? raw.r : (raw.rf || null);
 
-      const usedArrays = new Set([tids, hArr, pArr, aArr, bArr, sArr, dArr, rArr].filter(Boolean));
+      const clLut = Array.isArray(raw.cu) ? raw.cu : [];
+      const cArr = (Array.isArray(raw.c) && raw.c.length === N && clLut.length) ? raw.c : null;
+      const usedArrays = new Set([tids, hArr, pArr, aArr, bArr, sArr, dArr, rArr, cArr].filter(Boolean));
       const unusedNumCols = Object.keys(raw)
         .map(k => ({ k, arr: raw[k] }))
         .filter(x => Array.isArray(x.arr) && x.arr.length === N && !usedArrays.has(x.arr) && typeof x.arr[0] === 'number')
@@ -1498,6 +1508,7 @@ function mountCPD() {
           hub: hArr.length ? pickLut(hArr[i], hubLut, 'NA') : 'NA',
           pin: pArr.length ? pickLut(pArr[i], pinLut, 'NA').replace(/.0$/, '') : 'NA',
           agent: aArr.length ? pickLut(aArr[i], agLut, 'NA') : 'NA',
+          cl: cArr ? pickLut(cArr[i], clLut, 'NA') : undefined,   // undefined = TID file built before the Client dim
           rawStatus: stVal,
           dashStatus: isRto ? 'RTO' : mappedDash,
           isRto
@@ -1510,7 +1521,7 @@ function mountCPD() {
     function getOrderTypeComboMap(snap) {
       if (S.ot === 'ALL' || !snap) return null;
       const sk = getSnapKey(snap);
-      const cacheKey = `${sk}|${S.ot}`;
+      const cacheKey = `${sk}|${S.ot}|${S.cl.join(',')}`;
       if (_otOverrideCache[cacheKey]) return _otOverrideCache[cacheKey];
 
       const raw = (window.TIDS || {})[sk];
@@ -1525,8 +1536,10 @@ function mountCPD() {
       (DATA.agents || []).forEach((a, i) => agIdx.set(String(a).trim().toUpperCase(), i));
       (DATA.pins || []).forEach((p, i) => pinIdx.set(String(p).trim().toUpperCase(), i));
 
+      const clSet = S.cl.length ? new Set(S.cl.map(i => String((DATA.clients || [])[i]).toUpperCase())) : null;
       const byCombo = new Map();
       for (const r of decoded) {
+        if (clSet && r.cl !== undefined && !clSet.has(String(r.cl).toUpperCase())) continue;
         const isMyn = r.tid.toUpperCase().startsWith('MYN');
         if ((S.ot === 'MYNTRA' && !isMyn) || (S.ot === 'FLIPKART' && isMyn)) continue;
         const hi = hubIdx.get(r.hub.trim().toUpperCase());
@@ -2728,7 +2741,7 @@ function mountCPD() {
           if (!hName) return;
           dir.set(String(hName).trim().toUpperCase(), {
             ...d,
-            ag: -1, pin: -1,
+            ag: -1, pin: -1, cl: -1,
             gmName: gms[d.gm] || window.DATA?.gm || 'NA',
             rmName: rms[d.rm] || 'NA',
             amName: ams[d.am] || 'NA',
@@ -2834,6 +2847,10 @@ function mountCPD() {
         }
         if (targetPin !== null) {
           rows = rows.filter(r => targetPin.has(r.pin.trim().toUpperCase()));
+        }
+        if (S.cl.length) {   // Client filter (TID files built before the Client dim carry no client -> kept)
+          const clSet = new Set(S.cl.map(i => String((DATA.clients || [])[i]).toUpperCase()));
+          rows = rows.filter(r => r.cl === undefined || clSet.has(String(r.cl).toUpperCase()));
         }
         if (S.q) {
           rows = rows.filter(r => {
@@ -3068,6 +3085,8 @@ function mountCPD() {
       sel($('fgm'), [[-1, 'All GM'], ...(DATA.gms || []).map((x, i) => [i, x])], S.gm);
       if ((DATA.gms || []).length <= 1) $('fgm').style.display = 'none';
 
+      msel($('fcl'),  'All Client', DATA.clients, 'cl');
+      if (!(DATA.clients || []).length) $('fcl').style.display = 'none';
       msel($('frm'),  'All RM',   DATA.rms,  'rm');
       msel($('fam'),  'All AM',   DATA.ams,  'am');
       msel($('fhub'), 'All Hubs', DATA.hubs, 'hub');
@@ -3099,6 +3118,7 @@ function mountCPD() {
       if (S.ot !== 'ALL') chips.push(['ot',  `Order: ${S.ot}`]);
       if (S.gm >= 0)      chips.push(['gm',  `GM: ${DATA.gms[S.gm]}`]);
       const msChip = (k, lbl, arr) => S[k].forEach(i => chips.push([k, `${lbl}: ${arr[i]}`, i]));
+      msChip('cl', 'Client', DATA.clients || []);
       msChip('rm', 'RM', DATA.rms); msChip('am', 'AM', DATA.ams); msChip('hub', 'Hub', DATA.hubs);
       msChip('p', 'Partner', DATA.partners); msChip('ht', 'Type', DATA.hts);
       msChip('ag', 'AgentName', DATA.agents); msChip('pin', 'CustomerPinCode', DATA.pins);
@@ -3158,6 +3178,7 @@ function mountCPD() {
     $('rs').onclick    = () => {
       S.ot = 'ALL'; S.gm = -1; S.rm = []; S.am = []; S.hub = [];
       S.p = []; S.ht = []; S.ag = []; S.pin = []; S.city = []; S.q = '';
+      S.cl = DEF_CL.slice();   // Client back to its default (both FK)
       render();
     };
 
