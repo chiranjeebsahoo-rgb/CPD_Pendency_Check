@@ -429,7 +429,7 @@ button.pill-sel{cursor:pointer;font-weight:600}
 <script type="module">
 // DATA is embedded as gzip+base64 (~6x smaller file); inflated here before the app runs.
 const DATA=JSON.parse(await new Response(
-  (await fetch("bulk_data.gz?v=091a459974")).body.pipeThrough(new DecompressionStream("gzip"))
+  (await fetch("bulk_data.gz?v=f5d9c052aa")).body.pipeThrough(new DecompressionStream("gzip"))
 ).text());
 
 // const DATA=JSON.parse(await new Response(
